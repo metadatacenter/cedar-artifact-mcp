@@ -26,6 +26,13 @@
     <mcp-sdk.version>2.1.0</mcp-sdk.version>
     <junit.version>6.1.3</junit.version>
     <slf4j.version>2.0.20</slf4j.version>
+    <!--
+      The MCP SDK names Jackson 3.1.4, and Apache POI, which cedar-artifact-library brings in, names
+      log4j-api 2.24.3 beside the library's log4j-core 2.26.1. Both of those releases carry published
+      advisories. The managed releases below fix them, and log4j-api follows log4j-core's release.
+    -->
+    <jackson3.version>3.1.8</jackson3.version>
+    <log4j.version>2.26.1</log4j.version>
   </properties>
 
   <repositories>
@@ -55,6 +62,21 @@
         <groupId>org.slf4j</groupId>
         <artifactId>jcl-over-slf4j</artifactId>
         <version>${slf4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>${jackson3.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson3.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.logging.log4j</groupId>
+        <artifactId>log4j-api</artifactId>
+        <version>${log4j.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
