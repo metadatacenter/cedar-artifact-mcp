@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateSchemaArtifact;
 import org.metadatacenter.artifacts.model.reader.ArtifactParseException;
@@ -260,7 +261,7 @@ public final class AddElementTool
     return sb.length() == 0 ? "(no error details)" : sb.toString();
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
@@ -271,7 +272,7 @@ public final class AddElementTool
    * or in rare cases a stringified form; coerce them to Integer or fail with a clean
    * message. Returns {@code null} when the argument is absent.
    */
-  private static Integer optionalIntArg(Map<String, Object> args, String key)
+  private static @Nullable Integer optionalIntArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     if (raw == null) return null;
@@ -287,7 +288,7 @@ public final class AddElementTool
   }
 
   /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */
-  private static URI optionalUriArg(Map<String, Object> args, String key)
+  private static @Nullable URI optionalUriArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     if (raw == null || raw.toString().isBlank()) return null;
@@ -298,7 +299,7 @@ public final class AddElementTool
     }
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))

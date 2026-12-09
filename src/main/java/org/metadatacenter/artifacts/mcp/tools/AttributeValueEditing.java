@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.FieldInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateInstanceArtifact;
@@ -44,7 +45,7 @@ final class AttributeValueEditing
   }
 
   static McpSchema.CallToolResult apply(
-      String templateText, String instanceText, String fieldPath,
+      @Nullable String templateText, @Nullable String instanceText, @Nullable String fieldPath,
       UnaryOperator<LinkedHashMap<String, FieldInstanceArtifact>> groupOp)
   {
     if (templateText == null || templateText.isBlank())
@@ -118,13 +119,13 @@ final class AttributeValueEditing
         .build();
   }
 
-  static String stringArg(Map<String, Object> args, String key)
+  static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
   }
 
-  static McpSchema.CallToolResult error(String message)
+  static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))

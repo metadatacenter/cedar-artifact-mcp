@@ -1,5 +1,6 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldInstanceArtifact;
@@ -60,7 +61,7 @@ final class InstanceValueRemover
   }
 
   /** What the leaf segment means, decided against the schema. */
-  private record LeafOp(Kind kind, FieldSchemaArtifact fieldSchema) {}
+  private record LeafOp(Kind kind, @Nullable FieldSchemaArtifact fieldSchema) {}
 
   private static LeafOp classifyLeaf(
       TemplateSchemaArtifact template, List<SchemaPaths.Segment> segments, String path)
@@ -191,12 +192,12 @@ final class InstanceValueRemover
       List<ElementInstanceArtifact> currentList, SchemaPaths.Segment head,
       List<SchemaPaths.Segment> rest, LeafOp op)
   {
-    if (head.index() < 0 || head.index() >= currentList.size())
+    if (head.requiredIndex() < 0 || head.requiredIndex() >= currentList.size())
       throw new IllegalArgumentException(
-          "multi-instance element '" + head.key() + "' index " + head.index()
+          "multi-instance element '" + head.key() + "' index " + head.requiredIndex()
               + " out of range (list has " + currentList.size() + " entries)");
     List<ElementInstanceArtifact> updated = new ArrayList<>(currentList);
-    updated.set(head.index(), removeFromElement(currentList.get(head.index()), rest, op));
+    updated.set(head.requiredIndex(), removeFromElement(currentList.get(head.requiredIndex()), rest, op));
     return updated;
   }
 
@@ -221,12 +222,12 @@ final class InstanceValueRemover
         if (currentList == null)
           throw new IllegalArgumentException(
               "no multi-instance field at '" + leaf.key() + "' on the instance");
-        if (leaf.index() < 0 || leaf.index() >= currentList.size())
+        if (leaf.requiredIndex() < 0 || leaf.requiredIndex() >= currentList.size())
           throw new IllegalArgumentException(
-              "multi-instance field '" + leaf.key() + "' index " + leaf.index()
+              "multi-instance field '" + leaf.key() + "' index " + leaf.requiredIndex()
                   + " out of range (list has " + currentList.size() + " entries)");
         List<FieldInstanceArtifact> updated = new ArrayList<>(currentList);
-        updated.remove((int) leaf.index());
+        updated.remove(leaf.requiredIndex());
         replaceMultiField.accept(leaf.key(), updated);
       }
       case CLEAR_MULTI_FIELD -> {
@@ -240,12 +241,12 @@ final class InstanceValueRemover
         if (currentList == null)
           throw new IllegalArgumentException(
               "no multi-instance element at '" + leaf.key() + "' on the instance");
-        if (leaf.index() < 0 || leaf.index() >= currentList.size())
+        if (leaf.requiredIndex() < 0 || leaf.requiredIndex() >= currentList.size())
           throw new IllegalArgumentException(
-              "multi-instance element '" + leaf.key() + "' index " + leaf.index()
+              "multi-instance element '" + leaf.key() + "' index " + leaf.requiredIndex()
                   + " out of range (list has " + currentList.size() + " entries)");
         List<ElementInstanceArtifact> updated = new ArrayList<>(currentList);
-        updated.remove((int) leaf.index());
+        updated.remove(leaf.requiredIndex());
         replaceMultiElements.accept(leaf.key(), updated);
       }
       case CLEAR_MULTI_ELEMENT -> {

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateSchemaArtifact;
@@ -229,7 +230,7 @@ public final class RenderSchemaArtifactTool
   }
 
   /** Parse the optional {@code format} string: yaml/yml → YAML, json → JSON, absent → YAML. */
-  private static boolean parseFormat(Object raw)
+  private static boolean parseFormat(@Nullable Object raw)
   {
     if (raw == null)
       return true;
@@ -249,7 +250,7 @@ public final class RenderSchemaArtifactTool
         .build();
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))

@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldInstanceArtifact;
@@ -283,7 +284,7 @@ public final class CreateTemplateInstanceTool
     return builder.build();
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();

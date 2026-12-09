@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -99,7 +100,7 @@ public final class WriteArtifactFileTool
         + bytes + " bytes, " + (asYaml ? "YAML" : "JSON") + ").");
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
@@ -111,7 +112,7 @@ public final class WriteArtifactFileTool
         .content(List.of(McpSchema.TextContent.builder(text).build())).isError(false).build();
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build())).isError(true).build();

@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.Status;
 import org.metadatacenter.artifacts.model.core.Version;
@@ -125,7 +126,7 @@ public final class CreateElementTool
         .build();
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
@@ -137,7 +138,7 @@ public final class CreateElementTool
     return value == null ? fallback : value;
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))

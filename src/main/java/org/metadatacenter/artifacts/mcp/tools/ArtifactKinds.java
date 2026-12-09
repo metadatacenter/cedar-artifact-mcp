@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.model.ModelNodeNames;
 
 /**
@@ -29,7 +30,7 @@ final class ArtifactKinds
    * recognized {@code @type} and no {@code schema:isBasedOn}) — callers then fall back to
    * running the requested validator, which surfaces the real diagnostics.
    */
-  static Kind detect(ObjectNode node)
+  static @Nullable Kind detect(ObjectNode node)
   {
     String typeIri = firstType(node);
     if (typeIri != null) {
@@ -48,7 +49,7 @@ final class ArtifactKinds
   }
 
   /** The JSON-LD {@code @type}, which CEDAR allows to be a string or an array of strings. */
-  private static String firstType(ObjectNode node)
+  private static @Nullable String firstType(ObjectNode node)
   {
     JsonNode typeNode = node.path("@type");
     if (typeNode.isTextual())

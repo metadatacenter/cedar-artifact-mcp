@@ -56,7 +56,7 @@ final class InstanceFieldValues
           throw new IllegalArgumentException(
               "no multi-instance field at '" + head.key() + "' on the instance");
         List<FieldInstanceArtifact> updatedList = applyToMultiInstanceField(
-            currentList, head.key(), head.index(), transform);
+            currentList, head.key(), head.requiredIndex(), transform);
         return TemplateInstanceArtifact.builder(instance)
             .replaceMultiInstanceFieldInstances(head.key(), updatedList)
             .build();
@@ -81,7 +81,7 @@ final class InstanceFieldValues
         throw new IllegalArgumentException(
             "no multi-instance element at '" + head.key() + "' on the instance");
       List<ElementInstanceArtifact> updatedList = applyToMultiInstanceElement(
-          currentList, head.key(), head.index(), rest, transform);
+          currentList, head.key(), head.requiredIndex(), rest, transform);
       return TemplateInstanceArtifact.builder(instance)
           .replaceMultiInstanceElementInstances(head.key(), updatedList)
           .build();
@@ -111,7 +111,7 @@ final class InstanceFieldValues
           throw new IllegalArgumentException(
               "no multi-instance field at '" + head.key() + "' on element");
         List<FieldInstanceArtifact> updatedList = applyToMultiInstanceField(
-            currentList, head.key(), head.index(), transform);
+            currentList, head.key(), head.requiredIndex(), transform);
         return ElementInstanceArtifact.builder(element)
             .replaceMultiInstanceFieldInstances(head.key(), updatedList)
             .build();
@@ -134,7 +134,7 @@ final class InstanceFieldValues
         throw new IllegalArgumentException(
             "no multi-instance element at '" + head.key() + "' on element");
       List<ElementInstanceArtifact> updatedList = applyToMultiInstanceElement(
-          currentList, head.key(), head.index(), rest, transform);
+          currentList, head.key(), head.requiredIndex(), rest, transform);
       return ElementInstanceArtifact.builder(element)
           .replaceMultiInstanceElementInstances(head.key(), updatedList)
           .build();

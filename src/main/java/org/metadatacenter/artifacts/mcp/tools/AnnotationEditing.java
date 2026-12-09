@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.model.validation.CedarValidator;
 import org.metadatacenter.model.validation.ModelValidator;
 import org.metadatacenter.model.validation.report.ErrorItem;
@@ -53,7 +54,7 @@ final class AnnotationEditing
    * artifact with {@link CedarValidator} (Principle 6; instances validate only against a
    * template, so they are not validated here), and return the updated artifact as expanded YAML.
    */
-  static McpSchema.CallToolResult apply(String artifactText, Consumer<ObjectNode> mutate)
+  static McpSchema.CallToolResult apply(@Nullable String artifactText, Consumer<ObjectNode> mutate)
   {
     if (artifactText == null || artifactText.isBlank())
       return error("artifact is required and must not be blank");
@@ -108,7 +109,7 @@ final class AnnotationEditing
         .build();
   }
 
-  static String stringArg(java.util.Map<String, Object> args, String key)
+  static @Nullable String stringArg(java.util.Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();

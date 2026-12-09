@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateInstanceArtifact;
@@ -224,7 +225,7 @@ public final class RenderInstanceArtifactTool
    * than an instance, otherwise {@code null}. A schema artifact is recognized by a schema-artifact
    * top-level {@code type:} (YAML) or {@code @type} (JSON).
    */
-  private static McpSchema.CallToolResult rejectIfSchemaArtifact(String text)
+  private static McpSchema.@Nullable CallToolResult rejectIfSchemaArtifact(String text)
   {
     boolean isSchema;
     try {
@@ -253,7 +254,7 @@ public final class RenderInstanceArtifactTool
   }
 
   /** Parse the optional {@code format} string: yaml/yml → YAML, json → JSON, absent → YAML. */
-  private static boolean parseFormat(Object raw)
+  private static boolean parseFormat(@Nullable Object raw)
   {
     if (raw == null)
       return true;
@@ -273,7 +274,7 @@ public final class RenderInstanceArtifactTool
         .build();
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))

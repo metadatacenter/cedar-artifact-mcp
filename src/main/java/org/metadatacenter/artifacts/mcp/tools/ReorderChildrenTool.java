@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateSchemaArtifact;
 import org.metadatacenter.artifacts.model.reader.ArtifactParseException;
@@ -162,7 +163,7 @@ public final class ReorderChildrenTool
    * otherwise a caller-facing message. Every message echoes the current order so a
    * mistaken call can be corrected in one round trip.
    */
-  private static String checkPermutation(List<String> keys, List<String> currentOrder)
+  private static @Nullable String checkPermutation(List<String> keys, List<String> currentOrder)
   {
     Set<String> seen = new HashSet<>();
     for (String key : keys)
@@ -200,13 +201,13 @@ public final class ReorderChildrenTool
     return sb.length() == 0 ? "(no error details)" : sb.toString();
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))

@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -91,7 +92,7 @@ public final class ReadArtifactFileTool
   }
 
   /** Output format for from_file: explicit yaml/json, defaulting to YAML (the source extension is irrelevant). */
-  private static boolean outputIsYaml(String formatArg)
+  private static boolean outputIsYaml(@Nullable String formatArg)
   {
     if (formatArg == null || formatArg.isBlank())
       return true;
@@ -103,7 +104,7 @@ public final class ReadArtifactFileTool
     throw new IllegalArgumentException("format must be 'yaml' or 'json' (got '" + formatArg + "')");
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
@@ -115,7 +116,7 @@ public final class ReadArtifactFileTool
         .content(List.of(McpSchema.TextContent.builder(text).build())).isError(false).build();
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build())).isError(true).build();

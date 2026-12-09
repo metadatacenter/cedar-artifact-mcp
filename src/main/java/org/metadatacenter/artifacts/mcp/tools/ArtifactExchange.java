@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.Artifact;
 import org.metadatacenter.artifacts.model.core.Status;
 import org.metadatacenter.artifacts.model.core.ElementInstanceArtifact;
@@ -442,7 +443,7 @@ final class ArtifactExchange
   // ---------------------------------------------------------------------
 
   /** Returns {@code null} when the template is valid, otherwise a formatted error string. */
-  static String validateTemplate(TemplateSchemaArtifact template)
+  static @Nullable String validateTemplate(TemplateSchemaArtifact template)
   {
     try {
       return report(VALIDATOR.validateTemplate(JSON_RENDERER.renderTemplateSchemaArtifact(template)));
@@ -451,7 +452,7 @@ final class ArtifactExchange
     }
   }
 
-  static String validateElement(ElementSchemaArtifact element)
+  static @Nullable String validateElement(ElementSchemaArtifact element)
   {
     try {
       return report(VALIDATOR.validateTemplateElement(JSON_RENDERER.renderElementSchemaArtifact(element)));
@@ -460,7 +461,7 @@ final class ArtifactExchange
     }
   }
 
-  static String validateField(FieldSchemaArtifact field)
+  static @Nullable String validateField(FieldSchemaArtifact field)
   {
     try {
       return report(VALIDATOR.validateTemplateField(JSON_RENDERER.renderFieldSchemaArtifact(field)));
@@ -474,7 +475,7 @@ final class ArtifactExchange
    * error string. The instance is inflated against the template first, as validate_instance_artifact
    * does, because a YAML instance leaves out the empty slots the JSON Schema requires.
    */
-  static String validateInstance(TemplateInstanceArtifact instance, TemplateSchemaArtifact template)
+  static @Nullable String validateInstance(TemplateInstanceArtifact instance, TemplateSchemaArtifact template)
   {
     try {
       ObjectNode inflated = JSON_RENDERER.renderTemplateInstanceArtifact(InstanceInflater.inflate(template, instance));
@@ -484,7 +485,7 @@ final class ArtifactExchange
     }
   }
 
-  private static String report(ValidationReport report)
+  private static @Nullable String report(ValidationReport report)
   {
     return "true".equals(report.getValidationStatus()) ? null : formatErrors(report);
   }

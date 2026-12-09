@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.reader.JsonArtifactReader;
 import org.metadatacenter.model.validation.CedarValidator;
 import org.metadatacenter.model.validation.ModelValidator;
@@ -100,7 +101,7 @@ public final class ValidateSchemaArtifactTool
       return error("artifact could not be parsed as JSON or YAML: " + e.getMessage());
     }
     // The YAML is read through the library on the way to JSON, so a refusal there is the verdict.
-    if (!json) {
+    if (node == null) {
       try {
         node = ArtifactExchange.toObjectNode(text);
       } catch (RuntimeException refused) {
@@ -160,7 +161,7 @@ public final class ValidateSchemaArtifactTool
     return combined;
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();

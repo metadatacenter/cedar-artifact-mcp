@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ControlledTermField;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.fields.FieldInputType;
@@ -39,7 +40,7 @@ final class ControlledTermConstraints
    * {@code isError=true} content block on any failure.
    */
   static McpSchema.CallToolResult apply(
-      String fieldJsonText, Consumer<ControlledTermField.ControlledTermFieldBuilder> mutator)
+      @Nullable String fieldJsonText, Consumer<ControlledTermField.ControlledTermFieldBuilder> mutator)
   {
     if (fieldJsonText == null || fieldJsonText.isBlank())
       return error("field is required and must not be blank");

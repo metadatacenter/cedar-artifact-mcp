@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -96,13 +97,13 @@ public final class SetBranchConstraintTool
         builder.withBranchValueConstraint(iri, ontologyName, ontologyAcronym, branchLabel, maxDepth));
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
   }
 
-  private static boolean isBlank(String s) { return s == null || s.isBlank(); }
+  private static boolean isBlank(@Nullable String s) { return s == null || s.isBlank(); }
 
   private static McpSchema.CallToolResult error(String message)
   {

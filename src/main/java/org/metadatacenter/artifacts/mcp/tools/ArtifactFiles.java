@@ -1,5 +1,7 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,7 +23,7 @@ final class ArtifactFiles
    *
    * @throws IllegalArgumentException if blank or not absolute
    */
-  static Path requireAbsolute(String value, String argName)
+  static Path requireAbsolute(@Nullable String value, String argName)
   {
     if (value == null || value.isBlank())
       throw new IllegalArgumentException(argName + " is required and must not be blank");
@@ -59,7 +61,7 @@ final class ArtifactFiles
    *
    * @throws IllegalArgumentException if an explicit format is neither yaml/yml nor json
    */
-  static boolean wantsYaml(String formatArg, Path path)
+  static boolean wantsYaml(@Nullable String formatArg, Path path)
   {
     if (formatArg != null && !formatArg.isBlank()) {
       String format = formatArg.trim().toLowerCase();
@@ -74,7 +76,7 @@ final class ArtifactFiles
   }
 
   /** The optional {@code compact} flag (YAML only), defaulting to false (expanded, lossless). */
-  static boolean compactFlag(Object raw)
+  static boolean compactFlag(@Nullable Object raw)
   {
     if (raw == null)
       return false;

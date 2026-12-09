@@ -2,6 +2,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifactBuilder;
 import org.metadatacenter.artifacts.model.core.CheckboxField;
@@ -276,7 +277,7 @@ public final class CreateFieldTool
         .build();
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
@@ -292,7 +293,7 @@ public final class CreateFieldTool
    * Apply the optional {@code options} list to a choice-field builder. Returns an error message
    * for a non-choice builder or malformed list, {@code null} on success or when absent.
    */
-  private static String applyOptions(FieldSchemaArtifactBuilder<?> builder, Map<String, Object> args)
+  private static @Nullable String applyOptions(FieldSchemaArtifactBuilder<?> builder, Map<String, Object> args)
   {
     Object raw = args.get("options");
     if (raw == null)
@@ -321,7 +322,7 @@ public final class CreateFieldTool
    * {@code width}/{@code height} dimensions) to a static-field builder. Returns an error
    * message when a param is misapplied, {@code null} on success or when absent.
    */
-  private static String applyStaticConfig(FieldSchemaArtifactBuilder<?> builder, Map<String, Object> args)
+  private static @Nullable String applyStaticConfig(FieldSchemaArtifactBuilder<?> builder, Map<String, Object> args)
   {
     String content = args.get("content") == null ? null : args.get("content").toString();
     Integer width;
@@ -366,7 +367,7 @@ public final class CreateFieldTool
    * Read an optional integer argument. JSON-RPC numbers arrive boxed as Integer or Long;
    * coerce or fail with a clean message. Returns {@code null} when absent.
    */
-  private static Integer optionalIntArg(Map<String, Object> args, String key)
+  private static @Nullable Integer optionalIntArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     if (raw == null) return null;
@@ -381,7 +382,7 @@ public final class CreateFieldTool
         + raw.getClass().getSimpleName() + ")");
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))
@@ -404,7 +405,7 @@ public final class CreateFieldTool
       List.of("min_length", "max_length", "regex");
   private static final List<String> DATATYPE_KEYS = List.of("datatype");
 
-  private static String applyTypeSpecificConfig(FieldSchemaArtifactBuilder<?> builder,
+  private static @Nullable String applyTypeSpecificConfig(FieldSchemaArtifactBuilder<?> builder,
       String type, Map<String, Object> args)
   {
     // Reject misapplied keys before doing any work, so the LLM gets a clean
@@ -421,7 +422,7 @@ public final class CreateFieldTool
     }
   }
 
-  private static String checkKeyApplicability(String type, Map<String, Object> args)
+  private static @Nullable String checkKeyApplicability(String type, Map<String, Object> args)
   {
     List<String> badKeys = new java.util.ArrayList<>();
     boolean typeNumeric = NUMERIC_FIELD.equals(type);
@@ -442,7 +443,7 @@ public final class CreateFieldTool
         + badKeys + ". See the input-schema description for the applicable keys.";
   }
 
-  private static String applyNumericConfig(NumericField.NumericFieldBuilder builder, Map<String, Object> args)
+  private static @Nullable String applyNumericConfig(NumericField.NumericFieldBuilder builder, Map<String, Object> args)
   {
     String datatypeArg = stringArg(args, "datatype");
     if (datatypeArg != null && !datatypeArg.isBlank()) {
@@ -463,7 +464,7 @@ public final class CreateFieldTool
     return null;
   }
 
-  private static String applyTemporalConfig(TemporalField.TemporalFieldBuilder builder, Map<String, Object> args)
+  private static @Nullable String applyTemporalConfig(TemporalField.TemporalFieldBuilder builder, Map<String, Object> args)
   {
     String datatypeArg = stringArg(args, "datatype");
     if (datatypeArg != null && !datatypeArg.isBlank()) {
@@ -492,7 +493,7 @@ public final class CreateFieldTool
     return null;
   }
 
-  private static String applyTextConfig(TextField.TextFieldBuilder builder, Map<String, Object> args)
+  private static @Nullable String applyTextConfig(TextField.TextFieldBuilder builder, Map<String, Object> args)
   {
     Integer minLength = integerArg(args, "min_length");
     if (minLength != null) builder.withMinLength(minLength);
@@ -503,7 +504,7 @@ public final class CreateFieldTool
     return null;
   }
 
-  private static String applyTextAreaConfig(TextAreaField.TextAreaFieldBuilder builder, Map<String, Object> args)
+  private static @Nullable String applyTextAreaConfig(TextAreaField.TextAreaFieldBuilder builder, Map<String, Object> args)
   {
     Integer minLength = integerArg(args, "min_length");
     if (minLength != null) builder.withMinLength(minLength);
@@ -514,7 +515,7 @@ public final class CreateFieldTool
     return null;
   }
 
-  private static Number numberArg(Map<String, Object> args, String key)
+  private static @Nullable Number numberArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     if (raw == null) return null;
@@ -525,13 +526,13 @@ public final class CreateFieldTool
     return null;
   }
 
-  private static Integer integerArg(Map<String, Object> args, String key)
+  private static @Nullable Integer integerArg(Map<String, Object> args, String key)
   {
     Number n = numberArg(args, key);
     return n == null ? null : n.intValue();
   }
 
-  private static Boolean booleanArg(Map<String, Object> args, String key)
+  private static @Nullable Boolean booleanArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     if (raw == null) return null;

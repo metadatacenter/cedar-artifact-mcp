@@ -166,12 +166,12 @@ final class InstanceElementValues
       List<ElementInstanceArtifact> currentList, SchemaPaths.Segment head,
       List<SchemaPaths.Segment> rest, ElementInstanceArtifact entry)
   {
-    if (head.index() < 0 || head.index() >= currentList.size())
+    if (head.requiredIndex() < 0 || head.requiredIndex() >= currentList.size())
       throw new IllegalArgumentException(
-          "multi-instance element '" + head.key() + "' index " + head.index()
+          "multi-instance element '" + head.key() + "' index " + head.requiredIndex()
               + " out of range (list has " + currentList.size() + " entries)");
     List<ElementInstanceArtifact> updated = new ArrayList<>(currentList);
-    updated.set(head.index(), setOnElement(currentList.get(head.index()), rest, entry));
+    updated.set(head.requiredIndex(), setOnElement(currentList.get(head.requiredIndex()), rest, entry));
     return updated;
   }
 
@@ -187,16 +187,16 @@ final class InstanceElementValues
       if (currentList == null)
         throw new IllegalArgumentException(
             "no multi-instance element at '" + leaf.key() + "' on the instance");
-      if (leaf.index() < 0 || leaf.index() > currentList.size())
+      if (leaf.requiredIndex() < 0 || leaf.requiredIndex() > currentList.size())
         throw new IllegalArgumentException(
-            "multi-instance element '" + leaf.key() + "' index " + leaf.index()
+            "multi-instance element '" + leaf.key() + "' index " + leaf.requiredIndex()
                 + " out of range (list has " + currentList.size()
                 + " entries; use index <= size to append)");
       List<ElementInstanceArtifact> updated = new ArrayList<>(currentList);
-      if (leaf.index() == currentList.size())
+      if (leaf.requiredIndex() == currentList.size())
         updated.add(entry);
       else
-        updated.set(leaf.index(), entry);
+        updated.set(leaf.requiredIndex(), entry);
       replaceMulti.accept(leaf.key(), updated);
       return;
     }

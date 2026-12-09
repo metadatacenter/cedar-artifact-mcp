@@ -1,5 +1,6 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.ParentSchemaArtifact;
@@ -26,9 +27,17 @@ final class SchemaPaths
   private SchemaPaths() {}
 
   /** One parsed path segment: a child key plus an optional 0-based index. */
-  record Segment(String key, Integer index)
+  record Segment(String key, @Nullable Integer index)
   {
     boolean hasIndex() { return index != null; }
+
+    /** The index of a segment that carries one; callers establish {@link #hasIndex()} first. */
+    int requiredIndex()
+    {
+      if (index == null)
+        throw new IllegalStateException("field_path segment '" + key + "' carries no index");
+      return index;
+    }
   }
 
   /**

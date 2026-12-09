@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ControlledTermField;
 import org.metadatacenter.artifacts.model.core.ControlledTermFieldInstance;
 import org.metadatacenter.artifacts.model.core.DoiFieldInstance;
@@ -228,7 +229,7 @@ public final class SetIriFieldValueTool
         .build();
   }
 
-  private static FieldInstanceArtifact buildIriFieldInstance(FieldInputType inputType, URI iri, String label)
+  private static FieldInstanceArtifact buildIriFieldInstance(FieldInputType inputType, URI iri, @Nullable String label)
   {
     return switch (inputType) {
       case LINK -> {
@@ -276,13 +277,13 @@ public final class SetIriFieldValueTool
     };
   }
 
-  private static String stringArg(Map<String, Object> args, String key)
+  private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
   }
 
-  private static McpSchema.CallToolResult error(String message)
+  private static McpSchema.CallToolResult error(@Nullable String message)
   {
     return McpSchema.CallToolResult.builder()
         .content(List.of(McpSchema.TextContent.builder(message).build()))

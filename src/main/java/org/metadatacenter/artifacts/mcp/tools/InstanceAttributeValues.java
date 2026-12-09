@@ -1,5 +1,6 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
+import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.FieldInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateInstanceArtifact;
@@ -105,17 +106,17 @@ final class InstanceAttributeValues
   }
 
   private static List<ElementInstanceArtifact> updateElementInList(
-      List<ElementInstanceArtifact> list, SchemaPaths.Segment head,
+      @Nullable List<ElementInstanceArtifact> list, SchemaPaths.Segment head,
       List<SchemaPaths.Segment> rest,
       UnaryOperator<LinkedHashMap<String, FieldInstanceArtifact>> groupOp)
   {
     if (list == null)
       throw new IllegalArgumentException("no multi-instance element at '" + head.key() + "' on the instance");
-    if (head.index() < 0 || head.index() >= list.size())
+    if (head.requiredIndex() < 0 || head.requiredIndex() >= list.size())
       throw new IllegalArgumentException("multi-instance element '" + head.key() + "' index "
-          + head.index() + " out of range (list has " + list.size() + " entries)");
+          + head.requiredIndex() + " out of range (list has " + list.size() + " entries)");
     List<ElementInstanceArtifact> updated = new ArrayList<>(list);
-    updated.set(head.index(), updateElement(list.get(head.index()), rest, groupOp));
+    updated.set(head.requiredIndex(), updateElement(list.get(head.requiredIndex()), rest, groupOp));
     return updated;
   }
 
