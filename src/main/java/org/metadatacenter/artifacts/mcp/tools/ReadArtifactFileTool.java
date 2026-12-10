@@ -91,7 +91,7 @@ public final class ReadArtifactFileTool
     return success(rendered);
   }
 
-  /** Output format for from_file: explicit yaml/json, defaulting to YAML (the source extension is irrelevant). */
+  /** Output format for read_artifact_file: explicit yaml/json, defaulting to YAML (the source extension is irrelevant). */
   private static boolean outputIsYaml(@Nullable String formatArg)
   {
     if (formatArg == null || formatArg.isBlank())

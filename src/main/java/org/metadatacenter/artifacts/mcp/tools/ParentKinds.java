@@ -6,8 +6,9 @@ import org.metadatacenter.model.ModelNodeNames;
 
 /**
  * Inspects an incoming CEDAR JSON Schema artifact and tells callers whether it's a
- * template or an element parent. Shared by the {@code add_field} and {@code add_element}
- * tools, both of which dispatch on parent kind when calling into the library's
+ * template or an element parent. Shared by the parent-editing tools ({@code add_field},
+ * {@code add_element}, {@code replace_field}, {@code replace_element}, {@code remove_child},
+ * {@code reorder_children}), which dispatch on parent kind when calling into the library's
  * reader / builder / renderer triangle.
  */
 final class ParentKinds

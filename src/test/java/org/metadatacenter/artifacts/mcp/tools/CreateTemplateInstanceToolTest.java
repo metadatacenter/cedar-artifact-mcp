@@ -402,11 +402,6 @@ final class CreateTemplateInstanceToolTest
   }
 
   /**
-   * The tool now returns the instance as expanded YAML. Read it back to the model and render
-   * its JSON so the existing JSON-key assertions (schema:name, child objects, @type, arrays)
-   * still apply — and so this exercises the instance YAML round trip end to end.
-   */
-  /**
    * Inflate the created (sparse) instance against its template and render the complete CEDAR
    * JSON, so structural assertions (child objects, @type seeds, nested elements) apply to the
    * full instance — which is exactly what validation and export operate on.
@@ -420,6 +415,11 @@ final class CreateTemplateInstanceToolTest
     return (ObjectNode) jackson.readTree(textOf(json));
   }
 
+  /**
+   * Read the tool's expanded YAML instance back to the model and render its JSON so JSON-key
+   * assertions (schema:name, child objects, @type, arrays) apply — exercising the instance YAML
+   * round trip end to end.
+   */
   @SuppressWarnings("unchecked")
   private ObjectNode parseJson(McpSchema.CallToolResult result)
   {
@@ -466,8 +466,8 @@ final class CreateTemplateInstanceToolTest
 
   @Test void a_compact_template_is_filled_when_the_stored_template_is_named()
   {
-    // A template in the compact form names no artifact, so the caller says which stored template the
-    // instance belongs to. This is the flow after authoring: save the template, then fill it.
+    // A minimal template with no id names no stored artifact, so the caller supplies isBasedOn.
+    // This is the flow after authoring: save the template, then fill it.
     String storedTemplate = "https://repo.metadatacenter.org/templates/5c48700a-4163-436d-8daa-95af7311cded";
     McpSchema.CallToolResult result = invoke(Map.of(
         "template", "type: template\nname: No Identity\n",

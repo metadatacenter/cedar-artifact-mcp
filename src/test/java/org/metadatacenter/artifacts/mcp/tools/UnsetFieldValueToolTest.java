@@ -119,8 +119,7 @@ final class UnsetFieldValueToolTest
         "key", "addresses",
         "isMultiInstance", true)));
 
-    // No tool authors multi-instance element entries yet (the entries normally arrive in
-    // instances imported from JSON), so seed two sparse entries through the library model;
+    // Seed two sparse multi-instance element entries through the library model;
     // the tool's inflater completes them.
     TemplateInstanceArtifact base = readInstance(createInstance(template));
     TemplateInstanceArtifact seeded = TemplateInstanceArtifact.builder(base)

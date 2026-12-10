@@ -23,13 +23,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * MCP tool {@code add_field} — adds an existing field (passed as JSON) as a child
- * of an existing parent (template or element) JSON Schema artifact.
+ * MCP tool {@code add_field} — adds an existing field (passed as YAML or JSON) as a child
+ * of an existing parent (template or element) artifact.
  *
- * <p>Parallel to {@link AddElementTool}: both take a pre-built child JSON rather
+ * <p>Parallel to {@link AddElementTool}: both take a pre-built child artifact rather
  * than building it on the fly. The compose workflow is two-step — {@code create_field}
- * (or {@code render_schema_artifact} with {@code format: json}) returns the child JSON, then
- * {@code add_field} grafts
+ * returns the child as expanded YAML, then {@code add_field} grafts
  * it onto the parent under the supplied key.
  */
 public final class AddFieldTool
@@ -218,7 +217,7 @@ public final class AddFieldTool
     try {
       FieldSchemaArtifact parsed = READER.readFieldSchemaArtifact(childObject);
       // Rebuild the child applying the per-add-site overrides (isMultiInstance plus
-      // its companion minItems/maxItems bounds), discarding whatever the child JSON
+      // its companion minItems/maxItems bounds), discarding whatever the child artifact
       // carried for those. The same reusable field can be single- or multi-instance
       // in different parents, with different bounds in each.
       FieldSchemaArtifactBuilder<?> rebuild = FieldSchemaArtifactBuilder.builder(parsed)
@@ -313,9 +312,9 @@ public final class AddFieldTool
   }
 
   /**
-   * Read an optional integer argument. JSON-RPC numbers arrive boxed as Integer, Long,
-   * or in rare cases a stringified form; coerce them to Integer or fail with a clean
-   * message. Returns {@code null} when the argument is absent.
+   * Read an optional integer argument. JSON-RPC numbers arrive boxed as Integer or Long;
+   * coerce them to Integer or fail with a clean message. Returns {@code null} when the
+   * argument is absent.
    */
   private static @Nullable Integer optionalIntArg(Map<String, Object> args, String key)
   {

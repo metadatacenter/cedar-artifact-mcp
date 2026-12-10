@@ -99,8 +99,8 @@ final class SetLiteralFieldValueToolTest
     // Setting one field's value re-renders the whole instance. If the renderer drops the
     // sibling untouched literal field, the template's sub-schema rejects the result with
     // "object has missing required properties (['@value'])". Validation against the
-    // template is the load-bearing check (compact YAML elides value-less children from
-    // the human view, so the sibling's absence in the YAML is expected).
+    // template is the load-bearing check (instance YAML is sparse and omits unset fields,
+    // so the sibling's absence in the YAML is expected).
     String templateJson = templateWithFields(
         List.of(createField("Patient name", "text-field"), createField("Notes", "text-field")),
         List.of("patient_name", "notes"));

@@ -510,8 +510,7 @@ public final class CreateFieldTool
     if (minLength != null) builder.withMinLength(minLength);
     Integer maxLength = integerArg(args, "max_length");
     if (maxLength != null) builder.withMaxLength(maxLength);
-    // TextAreaField doesn't carry a regex; we already rejected it at applicability check
-    // when type == text-area-field doesn't have regex in the builder. Confirmed in source.
+    // TextAreaField.TextAreaFieldBuilder has no regex setting, so any regex arg is ignored here.
     return null;
   }
 

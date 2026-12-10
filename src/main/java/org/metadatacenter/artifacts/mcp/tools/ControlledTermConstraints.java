@@ -18,13 +18,14 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Shared plumbing for the four {@code add_*_constraint} tools.
+ * Shared plumbing for the four {@code set_*_constraint} tools (and the controlled-term branch of
+ * {@code set_iri_default_value}).
  *
- * <p>Each constraint tool reads a controlled-term field JSON, mutates the field's
- * builder to attach a constraint, then renders and revalidates. The variable bit is
+ * <p>Each tool reads a controlled-term (or text) field (YAML or JSON), mutates the field's
+ * builder, then renders and revalidates. The variable bit is
  * the builder mutation; everything else is the same. {@link #apply} captures that
  * pipeline so the per-tool handlers stay focused on parsing arguments and choosing
- * which {@code with*ValueConstraint} method to call.
+ * which {@code with*} method to call.
  */
 final class ControlledTermConstraints
 {
@@ -35,9 +36,9 @@ final class ControlledTermConstraints
   private ControlledTermConstraints() {}
 
   /**
-   * Read {@code fieldJsonText} as a controlled-term field, apply {@code mutator} to
-   * its builder, then render and revalidate. Returns the updated field as JSON or an
-   * {@code isError=true} content block on any failure.
+   * Read {@code fieldJsonText} (YAML or JSON) as a controlled-term (or text) field, apply
+   * {@code mutator} to its builder, then render and revalidate. Returns the updated field as
+   * expanded YAML or an {@code isError=true} content block on any failure.
    */
   static McpSchema.CallToolResult apply(
       @Nullable String fieldJsonText, Consumer<ControlledTermField.ControlledTermFieldBuilder> mutator)

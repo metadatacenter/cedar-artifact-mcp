@@ -97,7 +97,7 @@ final class ArtifactInputRobustnessTest
     String fromJson = textOf(CreateTemplateInstanceTool.handler(null,
         ToolCalls.request("create_template_instance", Map.of("template", jsonForm))));
 
-    // Identity (@id) is freshly minted per call; the derived isBasedOn line must agree.
+    // Both serializations of the same template must derive the same isBasedOn line.
     String basedOnFromYaml = lineStartingWith(fromYaml, "isBasedOn:");
     String basedOnFromJson = lineStartingWith(fromJson, "isBasedOn:");
     assertTrue(basedOnFromYaml != null && basedOnFromYaml.equals(basedOnFromJson),

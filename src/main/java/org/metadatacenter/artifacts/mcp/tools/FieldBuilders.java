@@ -31,9 +31,8 @@ import org.metadatacenter.artifacts.model.core.fields.XsdTemporalDatatype;
 
 /**
  * Dispatch from kebab-case CEDAR field-type wire names to the matching per-type
- * builder. Shared between {@code create_field} and {@code add_field}: both need the
- * same name → builder mapping (with the same defaults for invariant-required
- * configuration like numeric and temporal types).
+ * builder for {@code create_field}, pre-configured with defaults for invariant-required
+ * configuration like numeric and temporal types.
  */
 final class FieldBuilders
 {
@@ -55,7 +54,7 @@ final class FieldBuilders
       case "text-area-field" -> TextAreaField.builder();
       // Numeric and temporal fields enforce a non-null numberType / temporalType /
       // granularity invariant at build time. Pick the most general defaults for an
-      // empty shell; callers can override later when value-constraint tools land.
+      // empty shell; create_field overrides them when the caller supplies explicit args.
       case "numeric-field" -> NumericField.builder().withNumericType(XsdNumericDatatype.DECIMAL);
       case "temporal-field" -> TemporalField.builder()
           .withTemporalType(XsdTemporalDatatype.DATE)

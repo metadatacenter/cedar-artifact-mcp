@@ -44,12 +44,13 @@ import java.util.Map;
  * artifact identifiers. Expanded YAML is the lossless form the tools emit between calls and carries
  * a model version. {@link #readerFor} selects on that model version, so callers may supply either.
  *
- * <p>JSON Schema is no longer an exchange format between tools; it is produced only by the
- * render tools ({@code render_schema_artifact} / {@code render_instance_artifact} with
- * {@code format: json}) and consumed only by the same tools when importing a JSON Schema back to
- * YAML. Validation (DESIGN.md Principle 6) still renders JSON internally and runs
- * {@link CedarValidator} — see the {@code validate*} helpers — because the validator's
- * contract is with the JSON Schema serialization.
+ * <p>JSON Schema is not the exchange format between tools: it is produced on demand by the
+ * render and file tools ({@code render_schema_artifact} / {@code render_instance_artifact} /
+ * {@code write_artifact_file} / {@code convert_artifact_file} with {@code format: json}), though
+ * incoming artifact parameters accept JSON Schema as well as YAML via auto-detection. Validation
+ * (DESIGN.md Principle 6) still renders JSON internally and runs {@link CedarValidator} — see the
+ * {@code validate*} helpers — because the validator's contract is with the JSON Schema
+ * serialization.
  */
 final class ArtifactExchange
 {
@@ -104,12 +105,6 @@ final class ArtifactExchange
 
   private ArtifactExchange() {}
 
-  /**
-   * Display directive appended to every artifact-returning tool description. The consuming
-   * LLM only sees the tool surface (DESIGN.md Principle 4), so the instruction not to mangle
-   * the result when relaying it to the user has to live here. Any {@code @id} line present is
-   * identity or semantic data and must not be silently removed.
-   */
   /** Said by every tool that edits an instance, which it validates against the template it is given. */
   static final String INSTANCE_VALIDATION_NOTICE =
       " The updated instance is validated against the template before it is returned.";
@@ -119,6 +114,12 @@ final class ArtifactExchange
       " A template, element or field is validated before it is returned. A template instance is not, "
           + "because its template is not given, so validate it with validate_instance_artifact.";
 
+  /**
+   * Display directive appended to every artifact-returning tool description. The consuming
+   * LLM only sees the tool surface (DESIGN.md Principle 4), so the instruction not to mangle
+   * the result when relaying it to the user has to live here. Any {@code @id} line present is
+   * identity or semantic data and must not be silently removed.
+   */
   static final String VERBATIM_NOTICE =
       " Whatever YAML you show the user — this result or a render_schema_artifact / "
           + "render_instance_artifact rendering of it — show it "
@@ -299,7 +300,7 @@ final class ArtifactExchange
   /**
    * The exchange form every mutating tool ({@code create_*}, {@code add_*}, {@code set_*},
    * {@code remove_child}) returns: expanded, lossless YAML. Always expanded so that nothing set
-   * on an artifact — version, status, provenance, value-less instance slots — is ever silently
+   * on an artifact — version, status, provenance, nested artifact identifiers — is ever silently
    * dropped between tool calls; the returned YAML is the artifact the next tool receives.
    * Compaction is a display choice, available via the render tools.
    */

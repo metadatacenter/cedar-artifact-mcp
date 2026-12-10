@@ -16,8 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for {@code render_schema_artifact} — the auto-detecting schema renderer. It detects
  * template / element / field from the YAML {@code type:} (or JSON {@code @type}) and renders to
- * YAML (default) or JSON, minting a top-level {@code @id} when absent. No CedarValidator runs.
- * Instances are redirected to {@code render_instance_artifact}.
+ * YAML (default) or JSON, without inventing a top-level {@code @id} when absent. No CedarValidator
+ * runs. Instances are redirected to {@code render_instance_artifact}.
  */
 final class RenderSchemaArtifactToolTest
 {

@@ -183,7 +183,7 @@ public final class ReplaceElementTool
     try {
       ElementSchemaArtifact parsed = READER.readElementSchemaArtifact(childObject);
       // Rebuild the child applying the per-add-site overrides (isMultiInstance plus
-      // its companion minItems/maxItems bounds), discarding whatever the child JSON
+      // its companion minItems/maxItems bounds), discarding whatever the child artifact
       // carried for those. The same reusable element can be single- or multi-instance
       // in different parents, with different bounds in each.
       ElementSchemaArtifact.Builder rebuild = ElementSchemaArtifact.builder(parsed)
@@ -296,9 +296,9 @@ public final class ReplaceElementTool
   }
 
   /**
-   * Read an optional integer argument. JSON-RPC numbers arrive boxed as Integer, Long,
-   * or in rare cases a stringified form; coerce them to Integer or fail with a clean
-   * message. Returns {@code null} when the argument is absent.
+   * Read an optional integer argument. JSON-RPC numbers arrive boxed as Integer or Long;
+   * coerce them to Integer or fail with a clean message. Returns {@code null} when the
+   * argument is absent.
    */
   private static @Nullable Integer optionalIntArg(Map<String, Object> args, String key)
   {

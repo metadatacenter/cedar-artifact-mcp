@@ -37,7 +37,6 @@ import java.util.Map;
 public final class RenderSchemaArtifactTool
 {
   private static final ObjectMapper JACKSON2 = new ObjectMapper();
-  // Compact-mode reader: tolerant of the lean authoring YAML the LLM produces.
   private static final JsonArtifactRenderer RENDERER = new JsonArtifactRenderer();
 
   private RenderSchemaArtifactTool() {}
@@ -193,7 +192,7 @@ public final class RenderSchemaArtifactTool
 
   /**
    * Render a JSON-Schema input. The kind is auto-detected from {@code @type}; an instance is
-   * redirected. An already-JSON artifact carries its own {@code @id}, so no minting is needed.
+   * redirected.
    */
   private static McpSchema.CallToolResult renderJsonInput(
       String artifactText, boolean asYaml, boolean compact)

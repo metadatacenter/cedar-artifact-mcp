@@ -351,9 +351,9 @@ final class EndToEndStdioIT
   @Test void server_compiles_controlled_term_yaml_end_to_end() throws Exception
   {
     // The central CEDAR integration story over real stdio: a controlled-term field
-    // bound to a class in an ontology. The tuple (iri, acronym, label, termLabel) is
-    // exactly what bioportal-term-mcp emits — this is the end-to-end shape the
-    // downstream LLM pipeline will exercise.
+    // bound to a class in an ontology. The tuple (sourceAcronym, termIri, termType,
+    // termLabel) matches what bioportal-term-mcp emits — this is the end-to-end shape
+    // the downstream LLM pipeline will exercise.
     //
     // This case is also the MCP's "real-world canonical CEDAR YAML through stdio"
     // regression. The exhaustive 44-template HuBMAP battery lives in
@@ -410,8 +410,8 @@ final class EndToEndStdioIT
           "diagnosis field must appear under properties; got keys: "
               + parsed.path("properties"));
 
-      // Re-validate end-to-end: the JSON coming back over the wire must satisfy
-      // CedarValidator independently of the in-handler validation step.
+      // Validate end-to-end: the JSON coming back over the wire must satisfy
+      // CedarValidator.
       ValidationReport report = cedarValidator.validateTemplate(parsed);
       if (!"true".equals(report.getValidationStatus())) {
         StringBuilder msg = new StringBuilder(

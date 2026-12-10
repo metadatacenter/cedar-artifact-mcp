@@ -1,8 +1,8 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
 /**
- * Canonical CEDAR YAML vocabulary documentation, baked into every {@code *_to_json}
- * tool's input-schema description so the calling LLM can author YAML correctly on the
+ * Canonical CEDAR YAML vocabulary documentation, baked into the render tools'
+ * input-schema descriptions so the calling LLM can author YAML correctly on the
  * first attempt rather than discovering keys by trial and error.
  *
  * <p>The MCP protocol gives the LLM only the input-schema description to work from —
@@ -10,9 +10,8 @@ package org.metadatacenter.artifacts.mcp.tools;
  * the LLM's documentation") makes this a hard requirement, not a style preference.
  *
  * <p>Each constant below is a focused vocabulary block. Tools compose the blocks they
- * need: a {@code create_field} tool wants the field vocabulary; a
- * {@code render_schema_artifact} tool wants the full template+element+field set; a
- * {@code render_instance_artifact} tool wants the instance vocabulary instead.
+ * need: {@code render_schema_artifact} uses the full template+element+field set, and
+ * {@code render_instance_artifact} uses the instance vocabulary instead.
  *
  * <p>When a new field type or value-constraint kind is added to the library, update the
  * relevant block here. The tests don't catch missing documentation — only the LLM does,
@@ -217,7 +216,7 @@ final class YamlVocabulary
     "      label: disease");
 
   // -----------------------------------------------------------------------
-  // Composed blocks — what each *_to_json tool sends to the LLM.
+  // Composed blocks — what the render tools send to the LLM.
   // -----------------------------------------------------------------------
 
   /** Full vocabulary for template / element authoring (includes children, configuration). */
