@@ -563,7 +563,7 @@ final class EndToEndStdioIT
 
   /**
    * The SDK checks every call's arguments against the tool's input schema before the handler
-   * runs, using this server's own validator. An argument the tool does not declare is refused.
+   * runs, using the SDK's default validator. An argument the tool does not declare is refused.
    */
   @Test void server_refuses_an_argument_the_tool_does_not_declare() throws Exception
   {

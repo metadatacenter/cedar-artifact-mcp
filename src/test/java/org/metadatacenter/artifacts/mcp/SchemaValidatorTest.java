@@ -1,29 +1,40 @@
 package org.metadatacenter.artifacts.mcp;
 
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.json.schema.JsonSchemaValidator;
 import io.modelcontextprotocol.json.schema.JsonSchemaValidator.ValidationResponse;
 import org.junit.jupiter.api.Test;
 import org.metadatacenter.artifacts.mcp.tools.ToolSchemas;
+import org.metadatacenter.artifacts.model.core.TemplateSchemaArtifact;
+import org.metadatacenter.artifacts.model.renderer.JsonArtifactRenderer;
+import org.metadatacenter.model.validation.CedarValidator;
 
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The validator this server supplies in place of the SDK's default must judge what the default
- * judges: tool schemas against the JSON Schema 2020-12 meta-schema, and call arguments against a
- * tool's schema.
+ * The server leaves JSON Schema validation to the SDK's default validator, which the SDK loads through
+ * {@code ServiceLoader} and builds on json-schema-validator 3.x. CedarValidator is built on the same
+ * release, and one classpath holds only one version of a library, so both must load and work in one JVM.
+ * The default checks tool schemas against the JSON Schema 2020-12 meta-schema and call arguments against
+ * a tool's schema.
  */
-final class JsonSchemaValidationTest
+final class SchemaValidatorTest
 {
-  private static final JsonSchemaValidation VALIDATOR = new JsonSchemaValidation();
+  private static final JsonSchemaValidator VALIDATOR = McpJsonDefaults.getSchemaValidator();
   private static final Map<String, Object> NAME_ONLY = ToolSchemas.object(
       Map.of("name", Map.of("type", "string")), List.of("name"));
 
-  @Test void a_tool_schema_conforms_to_2020_12()
+  @Test void the_sdk_default_and_cedar_validator_share_one_classpath() throws Exception
   {
     assertTrue(VALIDATOR.validateSchema(NAME_ONLY).valid());
+    var template = new JsonArtifactRenderer().renderTemplateSchemaArtifact(
+        TemplateSchemaArtifact.builder().withName("Study").build());
+    assertEquals("true", new CedarValidator().validateTemplate(template).getValidationStatus());
   }
 
   @Test void a_malformed_schema_is_refused()
@@ -31,7 +42,6 @@ final class JsonSchemaValidationTest
     ValidationResponse response = VALIDATOR.validateSchema(Map.of("type", "objekt", "required", "name"));
 
     assertFalse(response.valid());
-    assertTrue(response.errorMessage().contains("2020-12"), response.errorMessage());
   }
 
   @Test void a_schema_in_another_dialect_is_not_checked_against_2020_12()
