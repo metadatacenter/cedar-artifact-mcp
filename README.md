@@ -31,6 +31,11 @@ calling LLM passes those tuples into this MCP's `set_*_constraint` tools.
 See [DESIGN.md](./DESIGN.md) for the architectural principles and
 the [CEDAR MCP Servers Roadmap](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-ROADMAP.md) for what's planned.
 
+For fields bound to a versioned value constraint, use JSON for both input and output to
+preserve `_valueConstraintRef` and the local `_valueConstraints` snapshot. The pinned library
+cannot represent these bindings. This server refuses edits and YAML conversion of bound schemas
+until the library can retain the reference.
+
 ## Example workflow
 
 A typical authoring session looks like the following — natural-language prompts
@@ -827,7 +832,7 @@ from a client. No library interaction.
 
 - Java 17 or newer
 - [Maven](https://maven.apache.org/) 3.9 or newer
-- `cedar-artifact-library` 3.0.6, resolved from the anonymous-read BMIR Nexus releases
+- `cedar-artifact-library` 3.0.9, resolved from the anonymous-read BMIR Nexus releases
   repository declared in `pom.xml`; no sibling checkout or local Maven install is required.
 
 ## Build

@@ -199,7 +199,7 @@ public final class RenderSchemaArtifactTool
   {
     ObjectNode node;
     try {
-      node = ArtifactExchange.toObjectNode(artifactText);
+      node = asYaml ? ArtifactExchange.toObjectNode(artifactText) : ArtifactExchange.asObjectNode(artifactText);
     } catch (RuntimeException e) {
       return error("schema_artifact could not be parsed as a CEDAR schema artifact (JSON): "
           + e.getMessage());

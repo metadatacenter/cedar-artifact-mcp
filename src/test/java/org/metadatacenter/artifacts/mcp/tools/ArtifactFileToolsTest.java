@@ -1,5 +1,6 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,6 +22,74 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 final class ArtifactFileToolsTest
 {
+  // The reference and local rules from cedar-test-artifacts/contracts/value-constraints/bound/text.json.
+  private static ObjectNode boundField()
+  {
+    ObjectNode field = ArtifactExchange.toObjectNode("""
+        type: text-field
+        name: Specimen ID at collection
+        description: Enter the identifier on the collection tube.
+        """);
+    field.put("schema:schemaVersion", "1.7.0");
+    field.putObject("_valueConstraintRef")
+        .put("id", "https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000001")
+        .put("version", "1.2.2");
+    field.putObject("_valueConstraints").put("requiredValue", false)
+        .put("minLength", 6).put("maxLength", 16).put("regex", "^SP-[A-Z0-9]+$");
+    return field;
+  }
+
+  @Test void bound_field_survives_json_render_save_read_and_copy(@TempDir Path dir) throws IOException
+  {
+    ObjectNode field = boundField();
+    String json = textOf(toJson(field.toString()));
+    Path source = dir.resolve("field.json");
+    Path copy = dir.resolve("copy.json");
+    McpSchema.CallToolResult write = toFile(Map.of("artifact", json, "path", source.toString()));
+    assertFalse(write.isError(), errorText(write));
+    McpSchema.CallToolResult read = fromFile(Map.of("path", source.toString(), "format", "json"));
+    assertFalse(read.isError(), errorText(read));
+    assertEquals(field, ArtifactExchange.asObjectNode(textOf(read)));
+    McpSchema.CallToolResult copyResult = convert(Map.of(
+        "source_path", source.toString(), "dest_path", copy.toString()));
+    assertFalse(copyResult.isError(), errorText(copyResult));
+    assertEquals(field, ArtifactExchange.asObjectNode(Files.readString(copy)));
+  }
+
+  @Test void bound_field_cannot_lose_its_reference_during_edit_or_yaml_export(@TempDir Path dir) throws IOException
+  {
+    ObjectNode field = boundField();
+    // The reader rejects 1.7 but silently drops the reference with the older marker.
+    field.put("schema:schemaVersion", "1.6.0");
+    McpSchema.CallToolResult edit = SetLiteralDefaultValueTool.handler(null, ToolCalls.request(
+        "set_literal_default_value", Map.of("field", field.toString(), "value", "SP-123")));
+    assertTrue(edit.isError(), textOf(edit));
+    assertTrue(errorText(edit).contains("_valueConstraintRef"), errorText(edit));
+
+    Path source = dir.resolve("field.json");
+    Path dest = dir.resolve("field.yaml");
+    Files.writeString(source, field.toString());
+    Files.writeString(dest, "original");
+    McpSchema.CallToolResult result = convert(Map.of(
+        "source_path", source.toString(), "dest_path", dest.toString()));
+    assertTrue(result.isError(), textOf(result));
+    assertTrue(errorText(result).contains("_valueConstraintRef"), errorText(result));
+    assertEquals("original", Files.readString(dest));
+  }
+
+  @Test void nested_repeated_bound_field_also_blocks_yaml_export(@TempDir Path dir)
+  {
+    ObjectNode template = ArtifactExchange.toObjectNode(createTemplate("Study"));
+    template.withObject("/properties").putObject("Samples").put("type", "array")
+        .putObject("items").putObject("properties").set("Specimen ID at collection", boundField());
+    Path dest = dir.resolve("template.yaml");
+    McpSchema.CallToolResult write = toFile(Map.of(
+        "artifact", template.toString(), "path", dest.toString(), "compact", true));
+    assertTrue(write.isError(), textOf(write));
+    assertTrue(errorText(write).contains("_valueConstraintRef"), errorText(write));
+    assertFalse(Files.exists(dest));
+  }
+
   @Test void writes_json_by_extension_then_loads_back_as_yaml(@TempDir Path dir) throws IOException
   {
     Path jsonFile = dir.resolve("study.json");

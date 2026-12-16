@@ -179,21 +179,21 @@ final class ArtifactExchange
   static TemplateSchemaArtifact readTemplate(String text)
   {
     return looksLikeJson(text)
-        ? JSON_READER.readTemplateSchemaArtifact(asObjectNode(text))
+        ? JSON_READER.readTemplateSchemaArtifact(modelJson(text))
         : readTemplateSchemaYaml(parseYamlMap(text));
   }
 
   static ElementSchemaArtifact readElement(String text)
   {
     return looksLikeJson(text)
-        ? JSON_READER.readElementSchemaArtifact(asObjectNode(text))
+        ? JSON_READER.readElementSchemaArtifact(modelJson(text))
         : readElementSchemaYaml(parseYamlMap(text));
   }
 
   static FieldSchemaArtifact readField(String text)
   {
     return looksLikeJson(text)
-        ? JSON_READER.readFieldSchemaArtifact(asObjectNode(text))
+        ? JSON_READER.readFieldSchemaArtifact(modelJson(text))
         : readFieldSchemaYaml(parseYamlMap(text));
   }
 
@@ -255,6 +255,25 @@ final class ArtifactExchange
     if (!(node instanceof ObjectNode objectNode))
       throw new IllegalArgumentException("artifact JSON must parse to an object");
     return objectNode;
+  }
+
+  // The released 1.6 model can silently turn a bound field into an inline one when the
+  // document still bears an older model marker. Check the actual schema before any rebuild.
+  private static ObjectNode modelJson(String text)
+  {
+    ObjectNode node = asObjectNode(text);
+    checkSchemaBindings(node);
+    return node;
+  }
+
+  private static void checkSchemaBindings(JsonNode node)
+  {
+    if (node.has("_valueConstraintRef") && node instanceof ObjectNode object
+        && ArtifactKinds.detect(object) == ArtifactKinds.Kind.FIELD)
+      throw new IllegalArgumentException("This artifact library cannot preserve _valueConstraintRef. "
+          + "Use JSON input and output to copy the schema without editing it.");
+    for (JsonNode child : node.path("properties"))
+      checkSchemaBindings(child.has("items") ? child.path("items") : child);
   }
 
   /**
@@ -361,7 +380,7 @@ final class ArtifactExchange
   static ObjectNode toObjectNode(String text)
   {
     if (looksLikeJson(text))
-      return asObjectNode(text);
+      return modelJson(text);
 
     LinkedHashMap<String, Object> map = parseYamlMap(text);
     String type = map.get("type") == null ? "" : String.valueOf(map.get("type"));
@@ -404,7 +423,8 @@ final class ArtifactExchange
    */
   static String renderArtifact(String text, boolean asYaml, boolean isCompact)
   {
-    ObjectNode node = toObjectNode(text);
+    // Keep JSON copies outside the model, including any newer field metadata.
+    ObjectNode node = !asYaml && looksLikeJson(text) ? asObjectNode(text) : toObjectNode(text);
     if (!asYaml) {
       try {
         return JACKSON2.writerWithDefaultPrettyPrinter().writeValueAsString(node);
@@ -425,7 +445,7 @@ final class ArtifactExchange
   static String kindLabel(String text)
   {
     try {
-      ArtifactKinds.Kind kind = ArtifactKinds.detect(toObjectNode(text));
+      ArtifactKinds.Kind kind = ArtifactKinds.detect(looksLikeJson(text) ? asObjectNode(text) : toObjectNode(text));
       if (kind != null)
         return switch (kind) {
           case TEMPLATE -> "template";
