@@ -36,6 +36,12 @@ preserve `_valueConstraintRef` and the local `_valueConstraints` snapshot. The p
 cannot represent these bindings. This server refuses edits and YAML conversion of bound schemas
 until the library can retain the reference.
 
+With a model 1.7 library, render bound YAML directly to keep the exact
+`constraint: {id, version}` pair. For a validated local default edit, supply the stored
+field JSON with its effective rules. The returned YAML keeps the field's own wording
+and default and omits shared rules. An unresolved reference alone cannot produce a JSON
+snapshot. The server performs no implicit lookup.
+
 ## Example workflow
 
 A typical authoring session looks like the following — natural-language prompts

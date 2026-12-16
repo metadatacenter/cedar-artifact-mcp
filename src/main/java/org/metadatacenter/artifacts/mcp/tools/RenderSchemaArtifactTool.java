@@ -87,6 +87,8 @@ public final class RenderSchemaArtifactTool
                 + "YAML. No validation runs here; validate separately with validate_schema_artifact. "
                 + "(To render a template instance or element instance — an instance, not a schema — "
                 + "use render_instance_artifact.)"
+                + " A bound YAML field names only constraint: {id, version}. For JSON output use "
+                + "stored JSON with its effective rules. Never replace a reference with inline rules."
                 + ArtifactExchange.VERBATIM_NOTICE)
         .build();
   }
@@ -148,6 +150,8 @@ public final class RenderSchemaArtifactTool
 
     ObjectNode rendered;
     try {
+      if (asYaml && !ArtifactExchange.bindings(yamlMap).isEmpty())
+        return success(ArtifactExchange.boundYaml(yamlMap, compact));
       rendered = switch (kind) {
         case TEMPLATE -> {
           TemplateSchemaArtifact t = ArtifactExchange.readTemplateSchemaYaml(yamlMap);

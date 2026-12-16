@@ -120,7 +120,7 @@ public final class SetIriDefaultValueTool
       if (label == null || label.isBlank())
         return error("label is required for a controlled-term field — its default "
             + "carries the class IRI and a human-readable label");
-      return ControlledTermConstraints.apply(fieldJsonText, builder ->
+      return ControlledTermConstraints.applyToField(field, builder ->
           builder.withDefaultValue(iri, label));
     }
     if (label != null && !label.isBlank())

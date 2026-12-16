@@ -266,14 +266,56 @@ final class ArtifactExchange
     return node;
   }
 
-  private static void checkSchemaBindings(JsonNode node)
+  // Check the actual reader and renderer, including on older jars which ignore unknown keys.
+  private static boolean checkSchemaBindings(JsonNode node)
   {
+    boolean bound = false;
     if (node.has("_valueConstraintRef") && node instanceof ObjectNode object
-        && ArtifactKinds.detect(object) == ArtifactKinds.Kind.FIELD)
-      throw new IllegalArgumentException("This artifact library cannot preserve _valueConstraintRef. "
-          + "Use JSON input and output to copy the schema without editing it.");
+        && ArtifactKinds.detect(object) == ArtifactKinds.Kind.FIELD) {
+      try {
+        ObjectNode rendered = JSON_RENDERER.renderFieldSchemaArtifact(JSON_READER.readFieldSchemaArtifact(object));
+        if (!node.path("_valueConstraintRef").equals(rendered.path("_valueConstraintRef"))
+            || !node.path("_valueConstraints").isObject()
+            || !node.path("_valueConstraints").equals(rendered.path("_valueConstraints")))
+          throw new IllegalArgumentException("expected the exact reference and a rule snapshot");
+      } catch (RuntimeException e) {
+        throw new IllegalArgumentException("Cannot preserve _valueConstraintRef: " + e.getMessage(), e);
+      }
+      bound = true;
+    }
     for (JsonNode child : node.path("properties"))
-      checkSchemaBindings(child.has("items") ? child.path("items") : child);
+      bound |= checkSchemaBindings(child.has("items") ? child.path("items") : child);
+    if (bound && !"1.7.0".equals(node.path("schema:schemaVersion").asText()))
+      throw new IllegalArgumentException("_valueConstraintRef requires model 1.7.0 on the field and its ancestors");
+    return bound;
+  }
+
+  // YAML has no snapshot. A YAML-to-YAML rendering must never materialize rules or fetch a definition.
+  static List<Object> bindings(Map<?, ?> schema)
+  {
+    List<Object> references = new ArrayList<>();
+    if ("instance".equals(schema.get("type")) || "element-instance".equals(schema.get("type")))
+      return references;
+    if (schema.containsKey("constraint"))
+      references.add(schema.get("constraint"));
+    if (schema.get("children") instanceof List<?> children)
+      for (Object child : children)
+        if (child instanceof Map<?, ?> map)
+          references.addAll(bindings(map));
+    return references;
+  }
+
+  static String boundYaml(LinkedHashMap<String, Object> map, boolean compact)
+  {
+    Artifact schema = switch (String.valueOf(map.get("type"))) {
+      case "template" -> readTemplateSchemaYaml(map);
+      case "element" -> readElementSchemaYaml(map);
+      default -> readFieldSchemaYaml(map);
+    };
+    String yaml = toYaml(schema, compact);
+    if (!bindings(map).equals(bindings(parseYamlMap(yaml))))
+      throw new IllegalArgumentException("This reader cannot preserve the constraint binding");
+    return yaml;
   }
 
   /**
@@ -382,7 +424,11 @@ final class ArtifactExchange
     if (looksLikeJson(text))
       return modelJson(text);
 
-    LinkedHashMap<String, Object> map = parseYamlMap(text);
+    return toObjectNode(parseYamlMap(text));
+  }
+
+  private static ObjectNode toObjectNode(LinkedHashMap<String, Object> map)
+  {
     String type = map.get("type") == null ? "" : String.valueOf(map.get("type"));
     return switch (type) {
       case "template" -> JSON_RENDERER.renderTemplateSchemaArtifact(readTemplateSchemaYaml(map));
@@ -423,8 +469,16 @@ final class ArtifactExchange
    */
   static String renderArtifact(String text, boolean asYaml, boolean isCompact)
   {
-    // Keep JSON copies outside the model, including any newer field metadata.
-    ObjectNode node = !asYaml && looksLikeJson(text) ? asObjectNode(text) : toObjectNode(text);
+    ObjectNode node;
+    if (looksLikeJson(text)) {
+      // Keep JSON copies outside the model, including any newer field metadata.
+      node = asYaml ? modelJson(text) : asObjectNode(text);
+    } else {
+      var map = parseYamlMap(text);
+      if (asYaml && !bindings(map).isEmpty())
+        return boundYaml(map, isCompact);
+      node = toObjectNode(map);
+    }
     if (!asYaml) {
       try {
         return JACKSON2.writerWithDefaultPrettyPrinter().writeValueAsString(node);
@@ -432,13 +486,12 @@ final class ArtifactExchange
         throw new RuntimeException("JSON serialize failed: " + e.getMessage(), e);
       }
     }
-    try {
-      return jsonNodeToYaml(node, isCompact);
-    } catch (IllegalArgumentException notSchemaOrTemplateInstance) {
+    if (ArtifactKinds.detect(node) == null) {
       // Standalone element instance — no schema @type and no schema:isBasedOn for jsonNodeToYaml to
       // key on, so read it explicitly from the original text.
       return toYaml(readElementInstance(text), isCompact);
     }
+    return jsonNodeToYaml(node, isCompact);
   }
 
   /** Best-effort human label for an artifact's kind, for tool result summaries. */

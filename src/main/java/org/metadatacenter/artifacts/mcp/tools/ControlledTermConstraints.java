@@ -53,6 +53,9 @@ final class ControlledTermConstraints
       return error("field parse failed: " + e.getMessage());
     }
 
+    if (fieldObject.has("_valueConstraintRef"))
+      return error("A bound field takes its rules from its published constraint. Inline edits are refused.");
+
     FieldSchemaArtifact field;
     try {
       field = READER.readFieldSchemaArtifact(fieldObject);
@@ -68,6 +71,14 @@ final class ControlledTermConstraints
       return error("field must be a text-field or controlled-term-field (got input type "
           + field.fieldUi().inputType() + ")");
 
+    return applyToField(field, mutator);
+  }
+
+  // A controlled-term default belongs to the field. The rule-editing entry point above
+  // refuses to change a published constraint, but a default can use the bound clone builder.
+  static McpSchema.CallToolResult applyToField(FieldSchemaArtifact field,
+      Consumer<ControlledTermField.ControlledTermFieldBuilder> mutator)
+  {
     ControlledTermField updated;
     try {
       ControlledTermField.ControlledTermFieldBuilder builder = controlledTermBuilderFrom(field);

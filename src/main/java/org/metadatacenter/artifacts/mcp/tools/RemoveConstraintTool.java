@@ -98,6 +98,9 @@ public final class RemoveConstraintTool
       return error("field parse failed: " + e.getMessage());
     }
 
+    if (fieldNode.has("_valueConstraintRef"))
+      return error("A bound field takes its rules from its published constraint. Inline edits are refused.");
+
     FieldSchemaArtifact incoming;
     try {
       incoming = READER.readFieldSchemaArtifact(fieldNode);

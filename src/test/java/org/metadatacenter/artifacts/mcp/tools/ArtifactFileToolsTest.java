@@ -39,6 +39,66 @@ final class ArtifactFileToolsTest
     return field;
   }
 
+  @Test void bound_yaml_preserves_local_wording_and_exact_revision_or_fails_closed()
+  {
+    ObjectNode field = boundField();
+    String yaml = """
+        type: text-field
+        name: Specimen ID at collection
+        description: Enter the identifier on the collection tube.
+        constraint:
+          id: https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000001
+          version: 1.2.2
+        """;
+    var render = RenderSchemaArtifactTool.handler(null, ToolCalls.request("render_schema_artifact",
+        Map.of("schema_artifact", yaml, "compact", false)));
+    var edit = SetLiteralDefaultValueTool.handler(null, ToolCalls.request("set_literal_default_value",
+        Map.of("field", field.toString(), "value", "SP-123")));
+    assertTrue(RenderSchemaArtifactTool.handler(null, ToolCalls.request("render_schema_artifact",
+        Map.of("schema_artifact", yaml, "format", "json"))).isError(), "unresolved YAML cannot supply a JSON snapshot");
+    if (java.util.Arrays.stream(org.metadatacenter.artifacts.model.core.FieldSchemaArtifact.class.getMethods())
+        .noneMatch(method -> method.getName().equals("valueConstraintBinding"))) {
+      assertTrue(render.isError(), textOf(render));
+      assertTrue(edit.isError(), textOf(edit));
+      return;
+    }
+    assertFalse(render.isError(), textOf(render));
+    assertFalse(edit.isError(), textOf(edit));
+    var input = ArtifactExchange.parseYamlMap(yaml);
+    var ruleChange = SetOntologyConstraintTool.handler(null, ToolCalls.request("set_ontology_constraint",
+        Map.of("field", field.toString(), "ontology_iri", "https://example.org/ontologies/TEST",
+            "ontology_acronym", "TEST", "ontology_name", "Example")));
+    assertTrue(ruleChange.isError(), textOf(ruleChange));
+    assertTrue(textOf(ruleChange).contains("bound field"), textOf(ruleChange));
+    assertEquals(input.get("constraint"),
+        ArtifactExchange.parseYamlMap(ArtifactExchange.renderArtifact(yaml, true, true)).get("constraint"));
+    for (var result : java.util.List.of(render, edit)) {
+      var output = ArtifactExchange.parseYamlMap(textOf(result));
+      for (String key : input.keySet())
+        assertEquals(input.get(key), output.get(key), key);
+      assertEquals("1.7.0", output.get("modelVersion"));
+      assertFalse(output.containsKey("regex"));
+    }
+    assertEquals("SP-123", ArtifactExchange.parseYamlMap(textOf(edit)).get("default"));
+  }
+
+  @Test void refuses_mixed_or_inexact_bound_yaml()
+  {
+    String yaml = """
+        type: text-field
+        name: Local name
+        constraint:
+          id: https://example.org/value-constraints/revision
+          version: 1.2.2
+        """;
+    for (String invalid : java.util.List.of(yaml + "minLength: 3\n", yaml.replace("1.2.2", "latest"),
+        yaml.replace("value-constraints", "template-fields"))) {
+      var result = RenderSchemaArtifactTool.handler(null, ToolCalls.request("render_schema_artifact",
+          Map.of("schema_artifact", invalid)));
+      assertTrue(result.isError(), textOf(result));
+    }
+  }
+
   @Test void bound_field_survives_json_render_save_read_and_copy(@TempDir Path dir) throws IOException
   {
     ObjectNode field = boundField();
