@@ -34,6 +34,38 @@ final class SetLiteralFieldValueToolTest
   /** Stands in for a template a repository has stored: only such a template can be based on. */
   private static final String STORED_TEMPLATE_IRI =
       "https://repo.metadatacenter.org/templates/f0c1a2b3-4d5e-6f70-8192-a3b4c5d6e7f8";
+  @Test void boolean_answers_are_native_and_never_coerced()
+  {
+    if (!org.metadatacenter.artifacts.model.yaml.YamlConstants.FIELD_TYPES.contains("boolean-field")) {
+      var yamlError = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+          () -> ArtifactExchange.readInstance("type: instance\nname: X\nisBasedOn: " + STORED_TEMPLATE_IRI
+              + "\nchildren:\n  Frozen: {datatype: xsd:boolean, value: false}\n"));
+      assertTrue(yamlError.getMessage().contains("Boolean answers"));
+      for (String literal : List.of(
+          "{\"@value\":false}",
+          "{\"@type\":[\"http://www.w3.org/2001/XMLSchema#boolean\"],\"@value\":null}")) {
+        var jsonError = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+            () -> ArtifactExchange.readElementInstance("{\"samples\":[{\"Frozen\":[" + literal + "]}]}"));
+        assertTrue(jsonError.getMessage().contains("Boolean answers"));
+      }
+      assertTrue(ArtifactExchange.asObjectNode("{\"Note\":{\"@type\":\"xsd:string\",\"@value\":\"false\"}}")
+          .path("Note").path("@value").isTextual());
+      return;
+    }
+    String template = templateWithField(createField("Frozen", "boolean-field"), "frozen");
+    String instance = createInstance(template, "Specimen");
+    for (boolean value : List.of(false, true, false)) {
+      var result = invoke(Map.of("template", template, "instance", instance, "field_path", "frozen", "value", value));
+      assertFalse(result.isError(), errorText(result));
+      var literal = child(parseYaml(result), "frozen");
+      assertEquals(value, literal.get("value"));
+      assertEquals("xsd:boolean", literal.get("datatype"));
+      instance = textOf(result);
+    }
+    for (Object bad : List.of("false", "yes", 0, 1))
+      assertTrue(invoke(Map.of("template", template, "instance", instance, "field_path", "frozen", "value", bad)).isError());
+  }
+
   @Test void sets_text_field_value_at_top_level()
   {
     String templateJson = templateWithField(createField("Patient name", "text-field"), "patient_name");

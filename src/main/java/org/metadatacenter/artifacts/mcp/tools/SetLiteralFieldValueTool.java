@@ -77,7 +77,7 @@ public final class SetLiteralFieldValueTool
     properties.put("value", Map.of(
         "description",
         "Value to set. String for text/text-area/temporal/phone/email/radio/checkbox/"
-            + "list fields; number for numeric fields. Type must match the schema's "
+            + "list fields; number for numeric fields; native true or false for Boolean fields. Type must match the schema's "
             + "input type at the resolved path."));
 
     Map<String, Object> schema = ToolSchemas.object(properties,
@@ -87,7 +87,7 @@ public final class SetLiteralFieldValueTool
         .title("Set a literal-valued field on an instance")
         .description(
             "Sets the @value of a literal-valued field instance (text, numeric, "
-                + "temporal, phone, email, radio, checkbox, list, text-area) at a "
+                + "boolean, temporal, phone, email, radio, checkbox, list, text-area) at a "
                 + "slash-separated field_path. Returns the updated instance as expanded "
                 + "YAML. Use set_iri_field_value for link/ROR/ORCID/etc. and "
                 + "controlled-term fields."
@@ -212,6 +212,15 @@ public final class SetLiteralFieldValueTool
   private static FieldInstanceArtifact buildLiteralFieldInstance(FieldSchemaArtifact schemaField,
     FieldInputType inputType, Object value)
   {
+    if ("boolean".equals(inputType.getText())) {
+      if (!(value instanceof Boolean answer))
+        throw new IllegalArgumentException("Boolean answer must be true or false");
+      // The shared reader exposes instance parsing at the parent level. Use its
+      // typed literal path without requiring a new builder on older classpaths.
+      return ArtifactExchange.readElementInstance("type: element-instance\nchildren:\n"
+          + "  answer: {datatype: xsd:boolean, value: " + answer + "}\n")
+          .singleInstanceFieldInstances().get("answer");
+    }
     return switch (inputType) {
       case TEXTFIELD -> TextFieldInstance.builder().withValue(stringValue(value)).build();
       case TEXTAREA -> TextAreaFieldInstance.builder().withValue(stringValue(value)).build();

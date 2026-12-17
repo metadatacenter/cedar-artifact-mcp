@@ -74,7 +74,7 @@ public final class CreateFieldTool
         "description",
         "Kebab-case CEDAR field type. The same vocabulary the YAML tools accept: "
             + "text-field, controlled-term-field, text-area-field, numeric-field, "
-            + "temporal-field, radio-field, checkbox-field, single-select-list-field, "
+            + "temporal-field, boolean-field and duration-field (when listed in the enum), radio-field, checkbox-field, single-select-list-field, "
             + "multi-select-list-field, phone-number-field, email-field, link-field, "
             + "attribute-value-field, the ext-* identifier fields (ext-ror-field, "
             + "ext-orcid-field, ext-pfas-field, ext-rrid-field, ext-pubmed-field, "

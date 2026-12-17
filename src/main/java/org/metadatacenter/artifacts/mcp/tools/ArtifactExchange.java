@@ -57,6 +57,8 @@ final class ArtifactExchange
   private static final JsonArtifactRenderer JSON_RENDERER = new JsonArtifactRenderer();
   private static final ModelValidator VALIDATOR = new CedarValidator();
   private static final ObjectMapper JACKSON2 = new ObjectMapper();
+  private static final boolean SUPPORTS_BOOLEAN =
+      org.metadatacenter.artifacts.model.yaml.YamlConstants.FIELD_TYPES.contains("boolean-field");
   private static final JsonArtifactReader JSON_READER = new JsonArtifactReader();
   private static final YamlArtifactReader COMPACT_YAML_READER = new YamlArtifactReader(true);
   private static final YamlArtifactReader EXPANDED_YAML_READER = new YamlArtifactReader(false);
@@ -254,7 +256,32 @@ final class ArtifactExchange
     }
     if (!(node instanceof ObjectNode objectNode))
       throw new IllegalArgumentException("artifact JSON must parse to an object");
+    if (!SUPPORTS_BOOLEAN)
+      guardBooleanAnswers(objectNode, "@type", "@value");
     return objectNode;
+  }
+
+  // Earlier readers silently stringify native answers when rebuilding an instance.
+  // Check literal nodes, including repeated and nested answers, before reading the model.
+  private static void guardBooleanAnswers(JsonNode node, String typeKey, String valueKey)
+  {
+    // Untyped YAML values such as FALSE are legacy text literals. JSON has native scalar types.
+    if (node.isObject() && node.has(valueKey)
+        && (booleanDatatype(node.path(typeKey)) || ("@value".equals(valueKey) && node.path(valueKey).isBoolean())))
+      throw new IllegalArgumentException("Boolean answers require a Boolean-aware CEDAR artifact library");
+    for (JsonNode child : node)
+      if (child.isContainerNode())
+        guardBooleanAnswers(child, typeKey, valueKey);
+  }
+
+  private static boolean booleanDatatype(JsonNode type)
+  {
+    if (type.isArray())
+      for (JsonNode entry : type)
+        if (booleanDatatype(entry))
+          return true;
+    return "xsd:boolean".equals(type.textValue())
+        || "http://www.w3.org/2001/XMLSchema#boolean".equals(type.textValue());
   }
 
   // The released 1.6 model can silently turn a bound field into an inline one when the
@@ -328,7 +355,10 @@ final class ArtifactExchange
   static LinkedHashMap<String, Object> parseYamlMap(String yamlText)
   {
     try {
-      return ArtifactSourceParser.yaml(yamlText);
+      var map = ArtifactSourceParser.yaml(yamlText);
+      if (!SUPPORTS_BOOLEAN && ("instance".equals(map.get("type")) || "element-instance".equals(map.get("type"))))
+        guardBooleanAnswers(JACKSON2.valueToTree(map.get("children")), "datatype", "value");
+      return map;
     } catch (IOException e) {
       throw new IllegalArgumentException(e.getMessage(), e);
     }

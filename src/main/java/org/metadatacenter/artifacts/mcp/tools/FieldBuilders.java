@@ -59,6 +59,11 @@ final class FieldBuilders
       case "temporal-field" -> TemporalField.builder()
           .withTemporalType(XsdTemporalDatatype.DATE)
           .withTemporalGranularity(TemporalGranularity.DAY);
+      // Use the reader's typed defaults through the common copy builder so this also
+      // compiles with older releases. create_field checks FIELD_TYPES before dispatch.
+      case "boolean-field", "duration-field" -> FieldSchemaArtifactBuilder.builder(
+          ArtifactExchange.readField("type: " + type + "\nname: Field\ndatatype: "
+              + (type.equals("boolean-field") ? "xsd:boolean" : "xsd:duration") + "\n"));
       case "radio-field" -> RadioField.builder();
       case "checkbox-field" -> CheckboxField.builder();
       case "single-select-list-field" -> ListField.builder().withMultipleChoice(false);

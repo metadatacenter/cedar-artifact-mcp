@@ -13,6 +13,7 @@ import org.metadatacenter.model.validation.report.ValidationReport;
 import org.yaml.snakeyaml.Yaml;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,6 +28,21 @@ final class SetLiteralDefaultValueToolTest
   @BeforeEach void setUp()
   {
     cedarValidator = new CedarValidator();
+  }
+
+  @Test void boolean_defaults_are_native_or_refused_by_older_models()
+  {
+    String field = "type: boolean-field\nname: Frozen\ndatatype: xsd:boolean\n";
+    for (Object bad : List.of("false", 0, 1))
+      assertTrue(invoke(Map.of("field", field, "value", bad)).isError());
+    for (boolean value : List.of(false, true)) {
+      var result = invoke(Map.of("field", field, "value", value));
+      if (org.metadatacenter.artifacts.model.yaml.YamlConstants.FIELD_TYPES.contains("boolean-field")) {
+        assertFalse(result.isError(), errorText(result));
+        assertEquals(com.fasterxml.jackson.databind.node.BooleanNode.valueOf(value),
+            renderJson(result).path("_valueConstraints").path("defaultValue"));
+      } else assertTrue(result.isError());
+    }
   }
 
   @Test void sets_text_field_default() throws Exception

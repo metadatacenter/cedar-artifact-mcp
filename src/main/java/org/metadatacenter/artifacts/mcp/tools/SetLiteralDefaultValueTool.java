@@ -54,7 +54,7 @@ public final class SetLiteralDefaultValueTool
     properties.put("value", Map.of(
         "description",
         "Default value to set. String for text/temporal/phone/email/radio/checkbox/"
-            + "list fields; number for numeric fields. Type must match the field's "
+            + "list fields; number for numeric fields; native true or false for Boolean fields. Type must match the field's "
             + "input type. For choice fields (radio/checkbox/list), pre-selecting one of "
             + "the options is canonically done with set_options' default_option instead."));
 
@@ -137,6 +137,13 @@ public final class SetLiteralDefaultValueTool
 
   private static FieldSchemaArtifact rebuildWithDefault(FieldSchemaArtifact field, Object value)
   {
+    if ("boolean".equals(field.fieldUi().inputType().getText())) {
+      if (!(value instanceof Boolean answer))
+        throw new IllegalArgumentException("Boolean default must be true or false");
+      ObjectNode json = RENDERER.renderFieldSchemaArtifact(field);
+      json.withObject("/_valueConstraints").put("defaultValue", answer.booleanValue());
+      return READER.readFieldSchemaArtifact(json);
+    }
     if (field instanceof TextField tf)
       return TextField.builder(tf).withDefaultValue(stringValue(value)).build();
     if (field instanceof TextAreaField taf)
