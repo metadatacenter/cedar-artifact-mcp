@@ -600,7 +600,9 @@ be supplied at creation time via `create_field`'s `options`.
 
 Attaches a default value to a literal-valued field (text, text-area, numeric,
 temporal, phone, email, radio, checkbox, list). The value type must match the
-field's input type.
+field's input type. When the loaded library lists `boolean-field` in the
+`create_field` enum, use a native Boolean default. For example, `false` sets
+the default to No. Omit the default for a new field with no preselection.
 
 ### `set_iri_default_value(field, iri, label?)`
 
@@ -629,7 +631,10 @@ Validate the element instance against its element with `validate_instance_artifa
 
 Sets the value of a literal-valued field on an instance — text, numeric,
 temporal, phone, email, radio, checkbox, list, or text-area. The value type
-must match the schema's input type.
+must match the schema's input type. With a Boolean-capable library, supply
+`true` or `false` for a Boolean question. The tool rejects quoted answers
+and numbers. For a single occurrence, `unset_field_value` clears the answer
+to `{datatype: xsd:boolean, value: null}`. An indexed unset deletes the occurrence.
 
 ### `set_iri_field_value(template, instance, field_path, iri, label?)`
 

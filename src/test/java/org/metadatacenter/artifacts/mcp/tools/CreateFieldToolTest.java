@@ -72,6 +72,21 @@ final class CreateFieldToolTest
     }
   }
 
+  @Test void newer_literal_fields_match_the_loaded_library()
+  {
+    for (String kind : java.util.List.of("boolean", "duration")) {
+      String type = kind + "-field";
+      var result = invoke(Map.of("name", "Question", "type", type));
+      if (org.metadatacenter.artifacts.model.yaml.YamlConstants.FIELD_TYPES.contains(type)) {
+        assertFalse(result.isError(), errorText(result));
+        var field = parseYaml(result);
+        assertEquals(type, field.get("type"));
+        assertEquals("Question", field.get("name"));
+        assertEquals("xsd:" + kind, field.get("datatype"));
+      } else assertTrue(result.isError());
+    }
+  }
+
   @Test void multi_select_list_field_builds_a_valid_field() throws Exception
   {
     // The single-select / multi-select distinction lives in valueConstraints.multipleChoice,

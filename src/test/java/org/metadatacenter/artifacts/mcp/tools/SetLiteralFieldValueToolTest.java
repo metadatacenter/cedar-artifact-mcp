@@ -62,6 +62,12 @@ final class SetLiteralFieldValueToolTest
       assertEquals("xsd:boolean", literal.get("datatype"));
       instance = textOf(result);
     }
+    var cleared = invokeTool(UnsetFieldValueTool::handler, "unset_field_value",
+        Map.of("template", template, "instance", instance, "field_path", "frozen"));
+    var blank = child(parseYaml(cleared), "frozen");
+    assertEquals("xsd:boolean", blank.get("datatype"));
+    assertTrue(blank.containsKey("value"));
+    org.junit.jupiter.api.Assertions.assertNull(blank.get("value"));
     for (Object bad : List.of("false", "yes", 0, 1))
       assertTrue(invoke(Map.of("template", template, "instance", instance, "field_path", "frozen", "value", bad)).isError());
   }
