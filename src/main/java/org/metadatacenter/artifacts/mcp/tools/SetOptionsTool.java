@@ -101,6 +101,9 @@ public final class SetOptionsTool
     }
 
     String inputType = fieldNode.path("_ui").path("inputType").asText("");
+    if (fieldNode.has("_valueConstraintRef"))
+      return error("this field is bound to a reusable value constraint (_valueConstraintRef); "
+          + "edit the value constraint or detach the binding instead of editing inline options");
     if (!"radio".equals(inputType) && !"checkbox".equals(inputType) && !"list".equals(inputType))
       return error("options apply to choice fields only (radio-field, checkbox-field, "
           + "single-/multi-select-list-field); this field's input type is \""

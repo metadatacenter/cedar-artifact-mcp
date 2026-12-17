@@ -125,6 +125,29 @@ final class SetOptionsToolTest
     assertTrue(textOf(result).contains("choice fields"), textOf(result));
   }
 
+  @Test void rejects_bound_field_with_value_constraint_ref()
+  {
+    String boundRadioJson = """
+        {
+          "@type": "https://schema.metadatacenter.org/core/TemplateField",
+          "schema:name": "Bound choice",
+          "schema:schemaVersion": "1.7.0",
+          "_ui": { "inputType": "radio" },
+          "_valueConstraintRef": {
+            "id": "https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000001",
+            "version": "1.0.0"
+          },
+          "_valueConstraints": { "literals": [ { "label": "Yes" } ] }
+        }
+        """;
+
+    McpSchema.CallToolResult result = setOptions(Map.of(
+        "field", boundRadioJson, "options", List.of("Yes", "No")));
+
+    assertTrue(result.isError());
+    assertTrue(textOf(result).contains("_valueConstraintRef"), textOf(result));
+  }
+
   private static String textOf(McpSchema.CallToolResult result)
   {
     return ((McpSchema.TextContent) result.content().get(0)).text();

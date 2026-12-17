@@ -215,6 +215,32 @@ final class ArtifactFileToolsTest
     assertTrue(errorText(result).contains("compact applies only to YAML"), errorText(result));
   }
 
+  @Test void render_schema_artifact_refuses_standalone_value_constraint_yaml_and_json()
+  {
+    String yaml = """
+        type: value-constraint
+        name: Specimen code
+        datatype: xsd:string
+        minLength: 4
+        """;
+    McpSchema.CallToolResult yamlResult = RenderSchemaArtifactTool.handler(null, ToolCalls.request(
+        "render_schema_artifact", Map.of("schema_artifact", yaml)));
+    assertTrue(yamlResult.isError(), textOf(yamlResult));
+    assertTrue(errorText(yamlResult).contains("value-constraint"), errorText(yamlResult));
+
+    String json = """
+        {
+          "@type": "https://schema.metadatacenter.org/core/ValueConstraint",
+          "schema:name": "Specimen code",
+          "_valueConstraints": { "datatype": "xsd:string", "minLength": 4 }
+        }
+        """;
+    McpSchema.CallToolResult jsonResult = RenderSchemaArtifactTool.handler(null, ToolCalls.request(
+        "render_schema_artifact", Map.of("schema_artifact", json, "format", "json")));
+    assertTrue(jsonResult.isError(), textOf(jsonResult));
+    assertTrue(errorText(jsonResult).contains("value-constraint"), errorText(jsonResult));
+  }
+
   // helpers
 
   private static McpSchema.CallToolResult fromFile(Map<String, Object> args)

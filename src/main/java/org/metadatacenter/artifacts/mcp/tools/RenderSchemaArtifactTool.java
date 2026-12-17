@@ -141,6 +141,8 @@ public final class RenderSchemaArtifactTool
     switch (type) {
       case "template" -> kind = Kind.TEMPLATE;
       case "element" -> kind = Kind.ELEMENT;
+      case "value-constraint" ->
+          { return error("standalone value-constraint artifacts are not supported by render_schema_artifact yet"); }
       case "instance", "element-instance" ->
           { return error("this is an instance, not a schema artifact — use "
               + "render_instance_artifact to render it"); }
@@ -203,11 +205,14 @@ public final class RenderSchemaArtifactTool
   {
     ObjectNode node;
     try {
-      node = asYaml ? ArtifactExchange.toObjectNode(artifactText) : ArtifactExchange.asObjectNode(artifactText);
+      node = ArtifactExchange.asObjectNode(artifactText);
     } catch (RuntimeException e) {
       return error("schema_artifact could not be parsed as a CEDAR schema artifact (JSON): "
           + e.getMessage());
     }
+
+    if ("https://schema.metadatacenter.org/core/ValueConstraint".equals(node.path("@type").asText()))
+      return error("standalone value-constraint artifacts are not supported by render_schema_artifact yet");
 
     ArtifactKinds.Kind kind = ArtifactKinds.detect(node);
     if (kind == ArtifactKinds.Kind.INSTANCE || kind == null)
