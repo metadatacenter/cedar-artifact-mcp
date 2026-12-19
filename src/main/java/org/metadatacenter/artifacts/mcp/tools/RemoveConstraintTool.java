@@ -122,7 +122,8 @@ public final class RemoveConstraintTool
       if (!(listNode instanceof ArrayNode array))
         continue;
       for (int i = array.size() - 1; i >= 0; i--) {
-        if (iriArg.equals(array.get(i).path("uri").asText()))
+        JsonNode entry = array.get(i);
+        if (iriArg.equals(entry.path("uri").asText()) || iriArg.equals(entry.path("iri").asText()))
           { array.remove(i); removed++; }
       }
       if (array.isEmpty())
@@ -171,9 +172,10 @@ public final class RemoveConstraintTool
       if (!(listNode instanceof ArrayNode array))
         continue;
       for (JsonNode entry : array) {
+        String id = firstText(entry, "iri", "uri", "acronym");
         String label = firstText(entry, "prefLabel", "label", "name", "acronym");
-        sb.append("\n  ").append(kind.getKey()).append(": ").append(entry.path("uri").asText());
-        if (!label.isEmpty())
+        sb.append("\n  ").append(kind.getKey()).append(": ").append(id);
+        if (!label.isEmpty() && !label.equals(id))
           sb.append(" (").append(label).append(")");
       }
     }

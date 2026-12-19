@@ -47,6 +47,7 @@ final class SetOntologyConstraintToolTest
         "_valueConstraints.ontologies must carry one entry; got: "
             + rendered.path("_valueConstraints"));
     assertEquals("DOID", ontologies.get(0).path("acronym").asText());
+    assertEquals("https://data.bioontology.org/ontologies/DOID", ontologies.get(0).path("iri").asText());
 
     ValidationReport report = cedarValidator.validateTemplateField(rendered);
     assertEquals("true", report.getValidationStatus(),

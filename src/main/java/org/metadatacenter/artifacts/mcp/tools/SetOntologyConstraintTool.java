@@ -3,12 +3,14 @@ package org.metadatacenter.artifacts.mcp.tools;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
+import org.metadatacenter.artifacts.model.core.fields.constraints.OntologyValueConstraint;
 
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * MCP tool {@code set_ontology_constraint} — pins a controlled-term field to all
@@ -72,8 +74,13 @@ public final class SetOntologyConstraintTool
       return error("ontology_iri is not a valid URI: " + e.getMessage());
     }
 
+    // Record canonical iri explicitly alongside the 3.0.9-required uri slot; once the
+    // library bumps to 3.0.10, uri can be omitted completely.
+    OntologyValueConstraint constraint = new OntologyValueConstraint(
+        iri, ontologyAcronym, ontologyName,
+        Optional.empty(), Optional.of(iri), Optional.empty(), Optional.empty(), Optional.empty());
     return ControlledTermConstraints.apply(fieldJson, builder ->
-        builder.withOntologyValueConstraint(iri, ontologyAcronym, ontologyName));
+        builder.withOntologyValueConstraint(constraint));
   }
 
   private static @Nullable String stringArg(Map<String, Object> args, String key)

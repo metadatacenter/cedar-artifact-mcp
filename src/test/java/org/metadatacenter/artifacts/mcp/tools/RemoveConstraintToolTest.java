@@ -40,6 +40,29 @@ final class RemoveConstraintToolTest
         "a still-constrained field stays controlled-term; got: " + yaml);
   }
 
+  @Test void removes_ontology_constraint_by_canonical_iri_distinct_from_uri()
+  {
+    String canonicalIri = "http://purl.obolibrary.org/obo/doid";
+    String field = textOf(invokeTool(CreateFieldTool::handler, "create_field",
+        Map.of("type", "controlled-term-field", "name", "Disease")));
+    field = textOf(invokeTool(SetOntologyConstraintTool::handler, "set_ontology_constraint", Map.of(
+        "field", field,
+        "ontology_iri", "https://data.bioontology.org/ontologies/DOID",
+        "ontology_acronym", "DOID",
+        "ontology_name", "Human Disease Ontology")));
+    var node = ArtifactExchange.toObjectNode(field);
+    var ontologyEntry = (com.fasterxml.jackson.databind.node.ObjectNode)
+        node.path("_valueConstraints").path("ontologies").get(0);
+    ontologyEntry.put("iri", canonicalIri);
+
+    McpSchema.CallToolResult result = invoke(Map.of("field", node.toString(), "iri", canonicalIri));
+
+    assertFalse(result.isError(), errorText(result));
+    String yaml = textOf(result);
+    assertFalse(yaml.contains(canonicalIri), "the ontology constraint must be gone; got: " + yaml);
+    assertFalse(yaml.contains("sourceAcronym: \"DOID\""), "the ontology constraint must be gone; got: " + yaml);
+  }
+
   @Test void removing_the_last_constraint_leaves_a_controlled_term_field()
   {
     McpSchema.CallToolResult result = invoke(Map.of(
