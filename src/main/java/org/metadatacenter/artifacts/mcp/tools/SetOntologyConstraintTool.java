@@ -74,10 +74,8 @@ public final class SetOntologyConstraintTool
       return error("ontology_iri is not a valid URI: " + e.getMessage());
     }
 
-    // Record canonical iri explicitly alongside the 3.0.9-required uri slot; once the
-    // library bumps to 3.0.10, uri can be omitted completely.
     OntologyValueConstraint constraint = new OntologyValueConstraint(
-        iri, ontologyAcronym, ontologyName,
+        Optional.empty(), ontologyAcronym, ontologyName,
         Optional.empty(), Optional.of(iri), Optional.empty(), Optional.empty(), Optional.empty());
     return ControlledTermConstraints.apply(fieldJson, builder ->
         builder.withOntologyValueConstraint(constraint));

@@ -217,9 +217,12 @@ public final class SetLiteralFieldValueTool
         throw new IllegalArgumentException("Boolean answer must be true or false");
       // The shared reader exposes instance parsing at the parent level. Use its
       // typed literal path without requiring a new builder on older classpaths.
-      return ArtifactExchange.readElementInstance("type: element-instance\nchildren:\n"
+      FieldInstanceArtifact parsed = ArtifactExchange.readElementInstance("type: element-instance\nchildren:\n"
           + "  answer: {datatype: xsd:boolean, value: " + answer + "}\n")
           .singleInstanceFieldInstances().get("answer");
+      if (parsed == null)
+        throw new IllegalStateException("Boolean field instance missing after read");
+      return parsed;
     }
     return switch (inputType) {
       case TEXTFIELD -> TextFieldInstance.builder().withValue(stringValue(value)).build();
