@@ -97,7 +97,7 @@ public final class SetLiteralDefaultValueTool
     } catch (ArtifactParseException e) {
       return error("field rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("field reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
     if (field instanceof ControlledTermField)
@@ -109,8 +109,7 @@ public final class SetLiteralDefaultValueTool
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {
-      return error("set_literal_default_value failed: " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("set_literal_default_value failed: " + ArtifactExchange.reason(e));
     }
 
     ObjectNode rendered = RENDERER.renderFieldSchemaArtifact(updated);
@@ -162,8 +161,8 @@ public final class SetLiteralDefaultValueTool
       return CheckboxField.builder(cf).withDefaultValue(stringValue(value)).build();
     if (field instanceof ListField lf)
       return ListField.builder(lf).withDefaultValue(stringValue(value)).build();
-    throw new IllegalArgumentException("set_literal_default_value does not support field class "
-        + field.getClass().getSimpleName() + " — use set_iri_default_value (it covers IRI "
+    throw new IllegalArgumentException("set_literal_default_value does not support a field of input type "
+        + field.fieldUi().inputType() + " — use set_iri_default_value (it covers IRI "
         + "and controlled-term fields), or check whether the field type supports "
         + "a default at all (static fields do not).");
   }
@@ -188,8 +187,7 @@ public final class SetLiteralDefaultValueTool
             + "(or a numeric string); got '" + s + "'");
       }
     }
-    throw new IllegalArgumentException("numeric default value must be a number (got "
-        + value.getClass().getSimpleName() + ")");
+    throw new IllegalArgumentException("numeric default value must be a number (got " + ArtifactExchange.jsonType(value) + ")");
   }
 
   private static String formatErrors(ValidationReport report)

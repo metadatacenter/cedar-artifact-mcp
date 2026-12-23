@@ -130,8 +130,7 @@ public final class AddElementTool
     } else if (rawIsMulti instanceof Boolean b) {
       isMultiInstance = b;
     } else {
-      return error("isMultiInstance must be a boolean (got "
-          + rawIsMulti.getClass().getSimpleName() + ")");
+      return error("isMultiInstance must be a boolean (got " + ArtifactExchange.jsonType(rawIsMulti) + ")");
     }
 
     Integer minItems;
@@ -190,7 +189,7 @@ public final class AddElementTool
     } catch (ArtifactParseException e) {
       return error("child rejected by reader (must be a CEDAR element): " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("element reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("element reader failed: " + ArtifactExchange.reason(e));
     }
 
     String key = keyArg == null || keyArg.isBlank() ? child.name() : keyArg;
@@ -283,8 +282,7 @@ public final class AddElementTool
       return l.intValue();
     }
     if (raw instanceof Number n) return n.intValue();
-    throw new IllegalArgumentException(key + " must be an integer (got "
-        + raw.getClass().getSimpleName() + ")");
+    throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
   }
 
   /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */

@@ -107,7 +107,7 @@ public final class RemoveConstraintTool
     } catch (ArtifactParseException e) {
       return error("field rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("field reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("field reader failed: " + ArtifactExchange.reason(e));
     }
     if (!(incoming instanceof ControlledTermField))
       return error("field is not a controlled-term field, so it carries no controlled-term "
@@ -149,7 +149,7 @@ public final class RemoveConstraintTool
     } catch (ArtifactParseException e) {
       return error("updated field rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("field reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
     String validationError = ArtifactExchange.validateField(updated);

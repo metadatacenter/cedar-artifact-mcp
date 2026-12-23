@@ -84,7 +84,7 @@ public final class ConvertArtifactFileTool
     try {
       text = ArtifactFiles.read(source);
     } catch (IOException e) {
-      return error("could not read " + source + ": " + e.getMessage());
+      return error("could not read " + source + ": " + ArtifactFiles.describe(e));
     }
 
     String rendered;
@@ -98,7 +98,7 @@ public final class ConvertArtifactFileTool
     try {
       bytes = ArtifactFiles.write(dest, rendered);
     } catch (IOException e) {
-      return error("could not write " + dest + ": " + e.getMessage());
+      return error("could not write " + dest + ": " + ArtifactFiles.describe(e));
     }
 
     return success("Converted " + ArtifactExchange.kindLabel(text) + " to "

@@ -139,8 +139,7 @@ public final class UnsetFieldValueTool
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {
-      return error("unset_field_value failed: " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("unset_field_value failed: " + ArtifactExchange.reason(e));
     }
 
     // Validate (DESIGN.md Principle 6) against the template before returning.

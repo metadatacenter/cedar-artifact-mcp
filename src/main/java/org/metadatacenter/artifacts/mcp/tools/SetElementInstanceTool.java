@@ -152,8 +152,7 @@ public final class SetElementInstanceTool
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {
-      return error("set_element_instance failed: " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("set_element_instance failed: " + ArtifactExchange.reason(e));
     }
 
     // Validate (DESIGN.md Principle 6) against the template before returning.

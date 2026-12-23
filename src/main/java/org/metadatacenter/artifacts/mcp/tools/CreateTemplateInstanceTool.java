@@ -145,8 +145,7 @@ public final class CreateTemplateInstanceTool
     } catch (ArtifactParseException e) {
       return error("template rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("template reader threw " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("template reader failed: " + ArtifactExchange.reason(e));
     }
 
     String isBasedOnText = stringArg(args, "isBasedOn");
@@ -203,7 +202,7 @@ public final class CreateTemplateInstanceTool
           builder::withAttributeValueFieldGroup);
       instance = builder.build();
     } catch (RuntimeException e) {
-      return error("instance build failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("instance build failed: " + ArtifactExchange.reason(e));
     }
 
     ObjectNode rendered = RENDERER.renderTemplateInstanceArtifact(instance);

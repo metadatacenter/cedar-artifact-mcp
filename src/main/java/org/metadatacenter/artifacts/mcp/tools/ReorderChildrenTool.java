@@ -125,7 +125,7 @@ public final class ReorderChildrenTool
     } catch (ArtifactParseException e) {
       return error("parent JSON rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("reorder_children failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("reorder_children failed: " + ArtifactExchange.reason(e));
     }
 
     String permutationError = checkPermutation(keys, currentOrder);

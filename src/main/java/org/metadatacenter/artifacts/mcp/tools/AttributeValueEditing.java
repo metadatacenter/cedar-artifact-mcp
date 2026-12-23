@@ -97,7 +97,7 @@ final class AttributeValueEditing
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {
-      return error("attribute-value update failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("attribute-value update failed: " + ArtifactExchange.reason(e));
     }
 
     // Validate (DESIGN.md Principle 6) against the template before returning.

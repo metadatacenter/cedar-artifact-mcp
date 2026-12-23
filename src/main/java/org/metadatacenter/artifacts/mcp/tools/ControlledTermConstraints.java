@@ -62,7 +62,7 @@ final class ControlledTermConstraints
     } catch (ArtifactParseException e) {
       return error("field rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("field reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
     // A text field and a controlled-term field share the TEXTFIELD input type, so accept
@@ -85,7 +85,7 @@ final class ControlledTermConstraints
       mutator.accept(builder);
       updated = builder.build();
     } catch (RuntimeException e) {
-      return error("constraint apply failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("constraint apply failed: " + ArtifactExchange.reason(e));
     }
 
     ObjectNode rendered = RENDERER.renderFieldSchemaArtifact(updated);

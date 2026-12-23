@@ -51,6 +51,9 @@ final class SchemaPaths
     if (path == null || path.isBlank())
       throw new IllegalArgumentException("field_path is required and must not be blank");
     String[] raw = path.split("/");
+    // split drops trailing empty strings, so a path of slashes alone yields no segment at all.
+    if (raw.length == 0)
+      throw new IllegalArgumentException("field_path names no field (got '" + path + "')");
     List<Segment> segments = new ArrayList<>(raw.length);
     for (String part : raw) {
       if (part.isBlank())
@@ -61,7 +64,12 @@ final class SchemaPaths
         throw new IllegalArgumentException(
             "field_path segment '" + part + "' is malformed; expected '<key>' or '<key>[<index>]'");
       String key = m.group(1);
-      Integer index = m.group(2) == null ? null : Integer.parseInt(m.group(2));
+      Integer index;
+      try {
+        index = m.group(2) == null ? null : Integer.parseInt(m.group(2));
+      } catch (NumberFormatException e) {
+        throw new IllegalArgumentException("field_path index in '" + part + "' is too large");
+      }
       segments.add(new Segment(key, index));
     }
     return segments;

@@ -806,7 +806,8 @@ from an absolute `path` — JSON or YAML, auto-detected — and return it as **Y
 (expanded and lossless) or as JSON with `format: "json"`. This is how you pull a large artifact
 file into the conversation without pasting it. `compact` (default `false`) selects a lean,
 read-only YAML view that retains the root ID but omits nested artifact IDs and repository metadata. The path
-must be absolute — a localhost MCP's working directory is rarely what you expect. No semantic
+must be absolute — a localhost MCP's working directory is rarely what you expect. It must name a
+regular file of at most 32 MiB. A directory, a device or a pipe is refused. No semantic
 validation is run (use `validate_schema_artifact` / `validate_instance_artifact`, or let the
 server validate on upload). To convert a file without bringing its content into the conversation
 at all, use `convert_artifact_file`.
@@ -826,7 +827,8 @@ No validation.
 the requested format — **entirely on disk, so the artifact never enters the conversation.** This
 is the zero-token way to turn a large JSON artifact into YAML (~10× smaller) or back. The output
 format is inferred from `dest_path`'s extension unless `format` overrides it; `compact` (default
-`false`) selects the lean YAML form. Both paths must be absolute. Returns only a summary;
+`false`) selects the lean YAML form. Both paths must be absolute, and `source_path` must name a
+regular file of at most 32 MiB. Returns only a summary;
 overwrites `dest_path` and creates parent directories. No validation.
 
 

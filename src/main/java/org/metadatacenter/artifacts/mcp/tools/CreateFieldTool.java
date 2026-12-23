@@ -378,8 +378,7 @@ public final class CreateFieldTool
       return l.intValue();
     }
     if (raw instanceof Number n) return n.intValue();
-    throw new IllegalArgumentException(key + " must be an integer (got "
-        + raw.getClass().getSimpleName() + ")");
+    throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
   }
 
   private static McpSchema.CallToolResult error(@Nullable String message)

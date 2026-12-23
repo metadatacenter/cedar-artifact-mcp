@@ -79,7 +79,7 @@ public final class ReadArtifactFileTool
     try {
       text = ArtifactFiles.read(path);
     } catch (IOException e) {
-      return error("could not read " + path + ": " + e.getMessage());
+      return error("could not read " + path + ": " + ArtifactFiles.describe(e));
     }
 
     String rendered;

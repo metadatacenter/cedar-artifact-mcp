@@ -15,7 +15,8 @@ After those three, the code is self-explanatory. Patterns to mirror:
 - Each tool: a static `Tool` factory that builds the `McpSchema.Tool` (name, title,
   description, input JSON schema) and a static handler with the
   `(McpSyncServerExchange, CallToolRequest) -> CallToolResult` signature. Register both
-  on the `McpServer.sync(...)` spec via `.toolCall(tool, handler)`.
+  in `ArtifactMcpServer.toolSpecifications()` via `register(tool, handler)`, which wraps the
+  handler in `ToolSafetyNet`.
 - Tool descriptions are the LLM's only documentation. Be concrete about inputs, outputs,
   and the canonical use case.
 - Tool docstrings stay domain-neutral with respect to upstream — they should not assume

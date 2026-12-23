@@ -93,7 +93,7 @@ public final class WriteArtifactFileTool
     try {
       bytes = ArtifactFiles.write(path, rendered);
     } catch (IOException e) {
-      return error("could not write " + path + ": " + e.getMessage());
+      return error("could not write " + path + ": " + ArtifactFiles.describe(e));
     }
 
     return success("Wrote " + ArtifactExchange.kindLabel(artifact) + " to " + path + " ("

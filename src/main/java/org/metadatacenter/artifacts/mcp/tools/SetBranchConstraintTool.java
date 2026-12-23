@@ -82,8 +82,7 @@ public final class SetBranchConstraintTool
     } else if (rawDepth instanceof Number n) {
       maxDepth = n.intValue();
     } else {
-      return error("max_depth must be an integer (got "
-          + rawDepth.getClass().getSimpleName() + ")");
+      return error("max_depth must be an integer (got " + ArtifactExchange.jsonType(rawDepth) + ")");
     }
 
     URI iri;

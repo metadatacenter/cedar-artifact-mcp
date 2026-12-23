@@ -652,6 +652,80 @@ final class EndToEndStdioIT
     }
   }
 
+  /**
+   * Hostile traffic over real stdio: a line that is not JSON, a blank line, a call nested past the
+   * transport's parser limit, a device for a file, the root directory for a path, and an artifact
+   * nested a hundred thousand deep. The SDK's transport used to end the session on the first three,
+   * leaving a process that answered nothing more, and the root directory came back as a protocol
+   * error quoting a NullPointerException. Each must now be answered, and the server must still
+   * answer ping afterwards.
+   */
+  @Test void server_answers_hostile_traffic_and_still_answers_ping() throws Exception
+  {
+    Path jar = locateShadedJar();
+    Process server = new ProcessBuilder("java", "-jar", jar.toString()).redirectErrorStream(false).start();
+    StringBuilder stderr = drainStderr(server);
+    BufferedReader stdout = new BufferedReader(new InputStreamReader(server.getInputStream(), StandardCharsets.UTF_8));
+    try (Writer stdin = new OutputStreamWriter(server.getOutputStream(), StandardCharsets.UTF_8)) {
+      send(stdin, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+          + "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
+          + "\"clientInfo\":{\"name\":\"e2e\",\"version\":\"0\"}}}");
+      readResponse(stdout, stderr);
+      send(stdin, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+
+      send(stdin, "this is not json");
+      JsonNode notJson = readResponse(stdout, stderr);
+      assertTrue(notJson.path("id").isNull(), notJson.toString());
+      assertEquals(-32700, notJson.path("error").path("code").asInt(), notJson.toString());
+
+      send(stdin, "");
+      ObjectNode deep = jackson.createObjectNode();
+      ObjectNode level = deep;
+      for (int i = 0; i < 600; i++)
+        level = level.putObject("a");
+      ObjectNode deepArguments = jackson.createObjectNode();
+      deepArguments.set("message", deep);
+      send(stdin, frame(3, "ping", deepArguments));
+      JsonNode tooDeep = readResponse(stdout, stderr);
+      assertEquals(3, tooDeep.path("id").asInt(), tooDeep.toString());
+      assertEquals(-32700, tooDeep.path("error").path("code").asInt(), tooDeep.toString());
+
+      if (Files.exists(Path.of("/dev/zero"))) {
+        ObjectNode device = jackson.createObjectNode();
+        device.put("path", "/dev/zero");
+        send(stdin, frame(4, "read_artifact_file", device));
+        JsonNode refused = readResponse(stdout, stderr);
+        assertTrue(refused.path("result").path("isError").asBoolean(), refused.toString());
+        assertTrue(refused.path("result").path("content").toString().contains("not a regular file"), refused.toString());
+      }
+
+      ObjectNode root = jackson.createObjectNode();
+      root.put("artifact", "type: template\nname: Study\n");
+      root.put("path", "/");
+      send(stdin, frame(5, "write_artifact_file", root));
+      JsonNode rootRefused = readResponse(stdout, stderr);
+      assertTrue(rootRefused.path("result").path("isError").asBoolean(), rootRefused.toString());
+      assertFalse(rootRefused.toString().contains("Exception"), rootRefused.toString());
+
+      ObjectNode nested = jackson.createObjectNode();
+      nested.put("artifact", "{\"a\":".repeat(100_000) + "1" + "}".repeat(100_000));
+      send(stdin, frame(6, "validate_schema_artifact", nested));
+      JsonNode nestedRefused = readResponse(stdout, stderr);
+      assertTrue(nestedRefused.path("result").path("isError").asBoolean(), nestedRefused.toString());
+      assertFalse(nestedRefused.toString().contains("StreamReadConstraints"), nestedRefused.toString());
+
+      ObjectNode ping = jackson.createObjectNode();
+      ping.put("message", "still here");
+      send(stdin, frame(7, "ping", ping));
+      JsonNode pong = readResponse(stdout, stderr);
+      assertEquals(7, pong.path("id").asInt(), pong.toString());
+      assertTrue(pong.path("result").path("content").get(0).path("text").asText().startsWith("pong: still here"),
+          pong.toString());
+    } finally {
+      shutdown(server, stderr);
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // helpers
   // ---------------------------------------------------------------------------

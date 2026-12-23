@@ -112,7 +112,7 @@ public final class SetIriDefaultValueTool
     } catch (ArtifactParseException e) {
       return error("field rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("field reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
     String label = stringArg(args, "label");  // controlled-term only
@@ -135,8 +135,7 @@ public final class SetIriDefaultValueTool
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {
-      return error("set_iri_default_value failed: " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("set_iri_default_value failed: " + ArtifactExchange.reason(e));
     }
 
     ObjectNode rendered = RENDERER.renderFieldSchemaArtifact(updated);
@@ -173,7 +172,7 @@ public final class SetIriDefaultValueTool
     if (field instanceof DoiField df) return DoiField.builder(df).withDefaultValue(iri).build();
     throw new IllegalArgumentException("set_iri_default_value works only on IRI fields "
         + "(link, ROR, ORCID, PFAS, RRID, PubMed, NIH-grant-ID, DOI) and "
-        + "controlled-term fields; got " + field.getClass().getSimpleName());
+        + "controlled-term fields; got a field of input type " + field.fieldUi().inputType());
   }
 
   private static String formatErrors(ValidationReport report)

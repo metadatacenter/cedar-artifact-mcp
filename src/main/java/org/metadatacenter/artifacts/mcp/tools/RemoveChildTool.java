@@ -123,8 +123,7 @@ public final class RemoveChildTool
     } catch (ArtifactParseException e) {
       return error("parent JSON rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("remove_child failed: " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("remove_child failed: " + ArtifactExchange.reason(e));
     }
 
     try {

@@ -21,6 +21,7 @@ import org.metadatacenter.model.validation.CedarValidator;
 import org.metadatacenter.model.validation.ModelValidator;
 import org.metadatacenter.model.validation.report.ErrorItem;
 import org.metadatacenter.model.validation.report.ValidationReport;
+import org.yaml.snakeyaml.LoaderOptions;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -62,6 +63,19 @@ final class ArtifactExchange
   private static final JsonArtifactReader JSON_READER = new JsonArtifactReader();
   private static final YamlArtifactReader COMPACT_YAML_READER = new YamlArtifactReader(true);
   private static final YamlArtifactReader EXPANDED_YAML_READER = new YamlArtifactReader(false);
+
+  /**
+   * The most characters an artifact supplied as JSON may have. The largest artifact in production is
+   * under 1 MB as JSON, so the cap leaves ample room while bounding the memory one call can take.
+   */
+  static final int MAX_JSON_CHARS = 32 * 1024 * 1024;
+
+  /**
+   * The most characters the library's YAML parser reads, which is SnakeYAML's default code point
+   * limit. The parser enforces it only after scanning the scalar that crosses it, which takes seconds
+   * for one long scalar, so a longer document is refused before it is parsed.
+   */
+  static final int YAML_CODE_POINT_LIMIT = new LoaderOptions().getCodePointLimit();
 
   /**
    * The reader the document asks for.
@@ -235,6 +249,32 @@ final class ArtifactExchange
     return "element-instance".equals(String.valueOf(parseYamlMap(text).get("type")));
   }
 
+  /** The JSON type a decoded argument value had, for a message that says what was expected instead. */
+  static String jsonType(Object value)
+  {
+    if (value instanceof String)
+      return "a string";
+    if (value instanceof Number)
+      return "a number";
+    if (value instanceof Boolean)
+      return "a boolean";
+    if (value instanceof java.util.Map<?, ?>)
+      return "an object";
+    if (value instanceof java.util.Collection<?> || value.getClass().isArray())
+      return "an array";
+    return "a value of another type";
+  }
+
+  /**
+   * The exception's own message, for a tool's error message. Its class name is left out, because it
+   * names an implementation detail rather than the problem.
+   */
+  static String reason(Throwable e)
+  {
+    String message = e.getMessage();
+    return message == null || message.isBlank() ? "no further detail" : message;
+  }
+
   /** A serialized artifact is JSON when its first non-whitespace character is '{'. */
   static boolean looksLikeJson(String text)
   {
@@ -248,11 +288,23 @@ final class ArtifactExchange
 
   static ObjectNode asObjectNode(String json)
   {
+    if (json.length() > MAX_JSON_CHARS)
+      throw new IllegalArgumentException("artifact JSON has " + json.length() + " characters, more than the "
+          + MAX_JSON_CHARS + " an artifact may have");
     JsonNode node;
     try {
       node = JACKSON2.readTree(json);
-    } catch (Exception e) {
-      throw new IllegalArgumentException("artifact JSON parse failed: " + e.getMessage());
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      // Jackson appends its source excerpt to the message, and a limit names the setting that
+      // imposes it. The original message, without the setting, and the location are what a caller
+      // can act on.
+      com.fasterxml.jackson.core.JsonLocation at = e.getLocation();
+      String message = String.valueOf(e.getOriginalMessage()).replaceAll(", from `[^`]*`", "");
+      throw new IllegalArgumentException("artifact JSON parse failed"
+          + (at == null || at.getLineNr() < 1 ? "" : " at line " + at.getLineNr() + ", column " + at.getColumnNr())
+          + ": " + message);
+    } catch (RuntimeException e) {
+      throw new IllegalArgumentException("artifact JSON parse failed: " + reason(e));
     }
     if (!(node instanceof ObjectNode objectNode))
       throw new IllegalArgumentException("artifact JSON must parse to an object");
@@ -354,6 +406,10 @@ final class ArtifactExchange
    */
   static LinkedHashMap<String, Object> parseYamlMap(String yamlText)
   {
+    if (yamlText.length() > YAML_CODE_POINT_LIMIT
+        && yamlText.codePointCount(0, yamlText.length()) > YAML_CODE_POINT_LIMIT)
+      throw new IllegalArgumentException("artifact YAML has more than " + YAML_CODE_POINT_LIMIT
+          + " characters, the most the YAML reader accepts");
     try {
       var map = ArtifactSourceParser.yaml(yamlText);
       if (!SUPPORTS_BOOLEAN && ("instance".equals(map.get("type")) || "element-instance".equals(map.get("type"))))

@@ -3,8 +3,9 @@ package org.metadatacenter.artifacts.mcp;
 import org.metadatacenter.artifacts.mcp.tools.ToolSchemas;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.server.McpSyncServer;
-import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.metadatacenter.artifacts.mcp.tools.SetBranchConstraintTool;
 import org.metadatacenter.artifacts.mcp.tools.SetClassConstraintTool;
@@ -45,6 +46,7 @@ import org.metadatacenter.artifacts.mcp.tools.ValidateSchemaArtifactTool;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 
 /**
  * MCP server that exposes the CEDAR artifact library's builders, readers, and renderers as
@@ -85,51 +87,68 @@ public final class ArtifactMcpServer
 
   public static void main(String[] args) throws InterruptedException
   {
-    McpSyncServer server = McpServer.sync(new StdioServerTransportProvider(McpJsonDefaults.getMapper()))
+    McpSyncServer server = McpServer.sync(StdioGuard.transport(McpJsonDefaults.getMapper(), System.in, System.out))
         .serverInfo(SERVER_NAME, SERVER_VERSION)
         .capabilities(McpSchema.ServerCapabilities.builder().tools(true).build())
-        .toolCall(pingTool(), ArtifactMcpServer::pingHandler)
-        .toolCall(CreateTemplateTool.tool(), CreateTemplateTool::handler)
-        .toolCall(CreateElementTool.tool(), CreateElementTool::handler)
-        .toolCall(CreateFieldTool.tool(), CreateFieldTool::handler)
-        .toolCall(RenderSchemaArtifactTool.tool(), RenderSchemaArtifactTool::handler)
-        .toolCall(RenderInstanceArtifactTool.tool(), RenderInstanceArtifactTool::handler)
-        .toolCall(AddFieldTool.tool(), AddFieldTool::handler)
-        .toolCall(AddElementTool.tool(), AddElementTool::handler)
-        .toolCall(RemoveChildTool.tool(), RemoveChildTool::handler)
-        .toolCall(ReplaceFieldTool.tool(), ReplaceFieldTool::handler)
-        .toolCall(ReplaceElementTool.tool(), ReplaceElementTool::handler)
-        .toolCall(ReorderChildrenTool.tool(), ReorderChildrenTool::handler)
-        .toolCall(SetClassConstraintTool.tool(), SetClassConstraintTool::handler)
-        .toolCall(SetOntologyConstraintTool.tool(), SetOntologyConstraintTool::handler)
-        .toolCall(SetOptionsTool.tool(), SetOptionsTool::handler)
-        .toolCall(SetBranchConstraintTool.tool(), SetBranchConstraintTool::handler)
-        .toolCall(SetValueSetConstraintTool.tool(), SetValueSetConstraintTool::handler)
-        .toolCall(RemoveConstraintTool.tool(), RemoveConstraintTool::handler)
-        .toolCall(SetLiteralDefaultValueTool.tool(), SetLiteralDefaultValueTool::handler)
-        .toolCall(SetIriDefaultValueTool.tool(), SetIriDefaultValueTool::handler)
-        .toolCall(CreateTemplateInstanceTool.tool(), CreateTemplateInstanceTool::handler)
-        .toolCall(CreateElementInstanceTool.tool(), CreateElementInstanceTool::handler)
-        .toolCall(ValidateInstanceArtifactTool.tool(), ValidateInstanceArtifactTool::handler)
-        .toolCall(ValidateSchemaArtifactTool.tool(), ValidateSchemaArtifactTool::handler)
-        .toolCall(SetLiteralFieldValueTool.tool(), SetLiteralFieldValueTool::handler)
-        .toolCall(SetIriFieldValueTool.tool(), SetIriFieldValueTool::handler)
-        .toolCall(SetElementInstanceTool.tool(), SetElementInstanceTool::handler)
-        .toolCall(UnsetFieldValueTool.tool(), UnsetFieldValueTool::handler)
-        .toolCall(SetLiteralAnnotationTool.tool(), SetLiteralAnnotationTool::handler)
-        .toolCall(SetIriAnnotationTool.tool(), SetIriAnnotationTool::handler)
-        .toolCall(RemoveAnnotationTool.tool(), RemoveAnnotationTool::handler)
-        .toolCall(SetAttributeValueTool.tool(), SetAttributeValueTool::handler)
-        .toolCall(UnsetAttributeValueTool.tool(), UnsetAttributeValueTool::handler)
-        .toolCall(ReadArtifactFileTool.tool(), ReadArtifactFileTool::handler)
-        .toolCall(WriteArtifactFileTool.tool(), WriteArtifactFileTool::handler)
-        .toolCall(ConvertArtifactFileTool.tool(), ConvertArtifactFileTool::handler)
+        .tools(toolSpecifications())
         .build();
 
     // Stdio transport reads from System.in in a background thread. Keep the main thread
     // alive until the JVM is interrupted (typically when the parent process closes stdin).
     Runtime.getRuntime().addShutdownHook(new Thread(server::close));
     Thread.currentThread().join();
+  }
+
+  /**
+   * Every tool the server registers, each handler wrapped in {@link ToolSafetyNet}. A new tool is
+   * added here, and the adversarial suites, which drive every entry, then cover it too.
+   */
+  static List<McpServerFeatures.SyncToolSpecification> toolSpecifications()
+  {
+    return List.of(
+        register(pingTool(), ArtifactMcpServer::pingHandler),
+        register(CreateTemplateTool.tool(), CreateTemplateTool::handler),
+        register(CreateElementTool.tool(), CreateElementTool::handler),
+        register(CreateFieldTool.tool(), CreateFieldTool::handler),
+        register(RenderSchemaArtifactTool.tool(), RenderSchemaArtifactTool::handler),
+        register(RenderInstanceArtifactTool.tool(), RenderInstanceArtifactTool::handler),
+        register(AddFieldTool.tool(), AddFieldTool::handler),
+        register(AddElementTool.tool(), AddElementTool::handler),
+        register(RemoveChildTool.tool(), RemoveChildTool::handler),
+        register(ReplaceFieldTool.tool(), ReplaceFieldTool::handler),
+        register(ReplaceElementTool.tool(), ReplaceElementTool::handler),
+        register(ReorderChildrenTool.tool(), ReorderChildrenTool::handler),
+        register(SetClassConstraintTool.tool(), SetClassConstraintTool::handler),
+        register(SetOntologyConstraintTool.tool(), SetOntologyConstraintTool::handler),
+        register(SetOptionsTool.tool(), SetOptionsTool::handler),
+        register(SetBranchConstraintTool.tool(), SetBranchConstraintTool::handler),
+        register(SetValueSetConstraintTool.tool(), SetValueSetConstraintTool::handler),
+        register(RemoveConstraintTool.tool(), RemoveConstraintTool::handler),
+        register(SetLiteralDefaultValueTool.tool(), SetLiteralDefaultValueTool::handler),
+        register(SetIriDefaultValueTool.tool(), SetIriDefaultValueTool::handler),
+        register(CreateTemplateInstanceTool.tool(), CreateTemplateInstanceTool::handler),
+        register(CreateElementInstanceTool.tool(), CreateElementInstanceTool::handler),
+        register(ValidateInstanceArtifactTool.tool(), ValidateInstanceArtifactTool::handler),
+        register(ValidateSchemaArtifactTool.tool(), ValidateSchemaArtifactTool::handler),
+        register(SetLiteralFieldValueTool.tool(), SetLiteralFieldValueTool::handler),
+        register(SetIriFieldValueTool.tool(), SetIriFieldValueTool::handler),
+        register(SetElementInstanceTool.tool(), SetElementInstanceTool::handler),
+        register(UnsetFieldValueTool.tool(), UnsetFieldValueTool::handler),
+        register(SetLiteralAnnotationTool.tool(), SetLiteralAnnotationTool::handler),
+        register(SetIriAnnotationTool.tool(), SetIriAnnotationTool::handler),
+        register(RemoveAnnotationTool.tool(), RemoveAnnotationTool::handler),
+        register(SetAttributeValueTool.tool(), SetAttributeValueTool::handler),
+        register(UnsetAttributeValueTool.tool(), UnsetAttributeValueTool::handler),
+        register(ReadArtifactFileTool.tool(), ReadArtifactFileTool::handler),
+        register(WriteArtifactFileTool.tool(), WriteArtifactFileTool::handler),
+        register(ConvertArtifactFileTool.tool(), ConvertArtifactFileTool::handler));
+  }
+
+  private static McpServerFeatures.SyncToolSpecification register(
+      McpSchema.Tool tool,
+      BiFunction<McpSyncServerExchange, McpSchema.CallToolRequest, McpSchema.CallToolResult> handler)
+  {
+    return new McpServerFeatures.SyncToolSpecification(tool, ToolSafetyNet.guard(tool.name(), handler));
   }
 
   // -----------------------------------------------------------------------
@@ -151,7 +170,7 @@ public final class ArtifactMcpServer
   }
 
   private static McpSchema.CallToolResult pingHandler(
-      io.modelcontextprotocol.server.McpSyncServerExchange exchange,
+      McpSyncServerExchange exchange,
       McpSchema.CallToolRequest request)
   {
     Object raw = request.arguments() == null ? null : request.arguments().get("message");

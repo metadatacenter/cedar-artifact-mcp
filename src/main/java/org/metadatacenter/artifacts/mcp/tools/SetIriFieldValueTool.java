@@ -181,10 +181,14 @@ public final class SetIriFieldValueTool
             + inputType);
       // @id + rdfs:label only — the shape the CEDAR editor writes. The model also
       // supports skos:prefLabel on a value, but editor-produced instances never carry it.
-      newFieldInstance = ControlledTermFieldInstance.builder()
-          .withValue(iri)
-          .withLabel(label)
-          .build();
+      try {
+        newFieldInstance = ControlledTermFieldInstance.builder()
+            .withValue(iri)
+            .withLabel(label)
+            .build();
+      } catch (IllegalArgumentException e) {
+        return error(e.getMessage());
+      }
     } else {
       FieldInputType inputType = schemaField.fieldUi().inputType();
       if (!inputType.isIri())
@@ -206,8 +210,7 @@ public final class SetIriFieldValueTool
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {
-      return error("set_iri_field_value failed: " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("set_iri_field_value failed: " + ArtifactExchange.reason(e));
     }
 
     // Validate (DESIGN.md Principle 6) against the template before returning.

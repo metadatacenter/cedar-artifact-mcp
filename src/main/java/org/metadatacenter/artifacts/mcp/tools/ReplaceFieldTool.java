@@ -153,8 +153,7 @@ public final class ReplaceFieldTool
     } else if (rawIsMulti instanceof Boolean b) {
       isMultiInstance = b;
     } else {
-      return error("isMultiInstance must be a boolean (got "
-          + rawIsMulti.getClass().getSimpleName() + ")");
+      return error("isMultiInstance must be a boolean (got " + ArtifactExchange.jsonType(rawIsMulti) + ")");
     }
 
     Boolean isRequired;
@@ -164,7 +163,7 @@ public final class ReplaceFieldTool
     } else if (rawRequired instanceof Boolean b) {
       isRequired = b;
     } else {
-      return error("isRequired must be a boolean (got " + rawRequired.getClass().getSimpleName() + ")");
+      return error("isRequired must be a boolean (got " + ArtifactExchange.jsonType(rawRequired) + ")");
     }
 
     Boolean isHidden;
@@ -174,7 +173,7 @@ public final class ReplaceFieldTool
     } else if (rawHidden instanceof Boolean b) {
       isHidden = b;
     } else {
-      return error("isHidden must be a boolean (got " + rawHidden.getClass().getSimpleName() + ")");
+      return error("isHidden must be a boolean (got " + ArtifactExchange.jsonType(rawHidden) + ")");
     }
 
     Integer minItems;
@@ -238,7 +237,7 @@ public final class ReplaceFieldTool
     } catch (ArtifactParseException e) {
       return error("child rejected by reader (must be a CEDAR field): " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("field reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
     String label = nameOverride == null || nameOverride.isBlank() ? child.name() : nameOverride;
@@ -290,7 +289,7 @@ public final class ReplaceFieldTool
     } catch (ArtifactParseException e) {
       return error("parent JSON rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("replace_field failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("replace_field failed: " + ArtifactExchange.reason(e));
     }
 
     try {
@@ -354,8 +353,7 @@ public final class ReplaceFieldTool
       return l.intValue();
     }
     if (raw instanceof Number n) return n.intValue();
-    throw new IllegalArgumentException(key + " must be an integer (got "
-        + raw.getClass().getSimpleName() + ")");
+    throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
   }
 
   /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */

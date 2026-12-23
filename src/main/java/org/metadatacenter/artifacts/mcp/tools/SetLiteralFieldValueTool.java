@@ -186,8 +186,7 @@ public final class SetLiteralFieldValueTool
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {
-      return error("set_literal_field_value failed: " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error("set_literal_field_value failed: " + ArtifactExchange.reason(e));
     }
 
     // Validate (DESIGN.md Principle 6) against the template before returning.
@@ -284,8 +283,7 @@ public final class SetLiteralFieldValueTool
             + "(or a numeric string); got '" + s + "'");
       }
     }
-    throw new IllegalArgumentException("numeric field value must be a number (got "
-        + value.getClass().getSimpleName() + ")");
+    throw new IllegalArgumentException("numeric field value must be a number (got " + ArtifactExchange.jsonType(value) + ")");
   }
 
   private static @Nullable String stringArg(Map<String, Object> args, String key)

@@ -273,7 +273,9 @@ tracks.
    JSON input schema.
 4. Write a static handler `<name>Handler(exchange, request)` that pulls arguments out
    of `request.arguments()`, calls the library, and returns a `CallToolResult`.
-5. Register on the server via `.toolCall(<name>Tool(), ArtifactMcpServer::<name>Handler)`.
+5. Register it in `ArtifactMcpServer.toolSpecifications()` via `register(<name>Tool(), <Name>Tool::handler)`.
+   Registration wraps the handler in `ToolSafetyNet`, and the adversarial suites
+   (`ToolArgumentRobustnessTest`, `ToolSafetyNetTest`) drive every tool in that list.
 6. Add a unit test (`*Test.java`, run by surefire in `mvn test`) that exercises the
    handler directly with synthetic `CallToolRequest`s. Validate the rendered JSON
    against `CedarValidator` in the happy-path case.

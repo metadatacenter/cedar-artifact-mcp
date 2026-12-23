@@ -135,8 +135,7 @@ public final class ReplaceElementTool
     } else if (rawIsMulti instanceof Boolean b) {
       isMultiInstance = b;
     } else {
-      return error("isMultiInstance must be a boolean (got "
-          + rawIsMulti.getClass().getSimpleName() + ")");
+      return error("isMultiInstance must be a boolean (got " + ArtifactExchange.jsonType(rawIsMulti) + ")");
     }
 
     Integer minItems;
@@ -195,7 +194,7 @@ public final class ReplaceElementTool
     } catch (ArtifactParseException e) {
       return error("child rejected by reader (must be a CEDAR element): " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("element reader threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("element reader failed: " + ArtifactExchange.reason(e));
     }
 
     String label = nameOverride == null || nameOverride.isBlank() ? child.name() : nameOverride;
@@ -247,7 +246,7 @@ public final class ReplaceElementTool
     } catch (ArtifactParseException e) {
       return error("parent JSON rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error("replace_element failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+      return error("replace_element failed: " + ArtifactExchange.reason(e));
     }
 
     try {
@@ -311,8 +310,7 @@ public final class ReplaceElementTool
       return l.intValue();
     }
     if (raw instanceof Number n) return n.intValue();
-    throw new IllegalArgumentException(key + " must be an integer (got "
-        + raw.getClass().getSimpleName() + ")");
+    throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
   }
 
   /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */

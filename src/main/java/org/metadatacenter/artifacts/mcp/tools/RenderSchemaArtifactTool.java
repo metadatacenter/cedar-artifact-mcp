@@ -171,8 +171,7 @@ public final class RenderSchemaArtifactTool
     } catch (ArtifactParseException e) {
       return error("CEDAR YAML rejected by reader: " + e.getMessage());
     } catch (RuntimeException e) {
-      return error(kind.name().toLowerCase() + " reader threw " + e.getClass().getSimpleName()
-          + ": " + e.getMessage());
+      return error(kind.name().toLowerCase() + " reader failed: " + ArtifactExchange.reason(e));
     }
 
     if (asYaml) {
