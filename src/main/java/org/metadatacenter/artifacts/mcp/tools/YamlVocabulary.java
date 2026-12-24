@@ -106,7 +106,6 @@ final class YamlVocabulary
     "Child 'configuration:' sub-block (only on nested fields/elements under 'children:'):",
     "  required, recommended       boolean   — value-constraint flags",
     "  hidden                      boolean   — UI hint",
-    "  valueRecommendation         boolean   — UI hint for controlled-term",
     "  continuePreviousLine        boolean   — UI hint",
     "  multiple                    boolean   — wraps the field as multi-instance",
     "  minItems, maxItems          integer   — only when multiple is true",
