@@ -304,15 +304,20 @@ public final class CreateFieldTool
       if (option == null || option.toString().isBlank())
         return "options must not contain blank entries";
 
-    if (builder instanceof RadioField.RadioFieldBuilder radio) {
-      for (Object option : list) radio.withOption(option.toString());
-    } else if (builder instanceof CheckboxField.CheckboxFieldBuilder checkbox) {
-      for (Object option : list) checkbox.withOption(option.toString());
-    } else if (builder instanceof ListField.ListFieldBuilder listBuilder) {
-      for (Object option : list) listBuilder.withOption(option.toString());
-    } else {
-      return "options apply to choice fields only (radio-field, checkbox-field, "
-          + "single-/multi-select-list-field)";
+    switch (builder) {
+      case RadioField.RadioFieldBuilder radio -> {
+        for (Object option : list) radio.withOption(option.toString());
+      }
+      case CheckboxField.CheckboxFieldBuilder checkbox -> {
+        for (Object option : list) checkbox.withOption(option.toString());
+      }
+      case ListField.ListFieldBuilder listBuilder -> {
+        for (Object option : list) listBuilder.withOption(option.toString());
+      }
+      default -> {
+        return "options apply to choice fields only (radio-field, checkbox-field, "
+            + "single-/multi-select-list-field)";
+      }
     }
     return null;
   }
@@ -336,29 +341,36 @@ public final class CreateFieldTool
     if (content == null && width == null && height == null)
       return null;
 
-    if (builder instanceof ImageField.ImageFieldBuilder image) {
-      if (content != null) image.withContent(content);
-      if (width != null) image.withWidth(width);
-      if (height != null) image.withHeight(height);
-    } else if (builder instanceof YouTubeField.YouTubeFieldBuilder video) {
-      if (content != null) video.withContent(content);
-      if (width != null) video.withWidth(width);
-      if (height != null) video.withHeight(height);
-    } else if (builder instanceof RichTextField.RichTextFieldBuilder richText) {
-      if (width != null || height != null)
-        return "width/height apply to static-image and static-youtube-video only";
-      richText.withContent(content);
-    } else if (builder instanceof SectionBreakField.SectionBreakFieldBuilder sectionBreak) {
-      if (width != null || height != null)
-        return "width/height apply to static-image and static-youtube-video only";
-      sectionBreak.withContent(content);
-    } else if (builder instanceof PageBreakField.PageBreakFieldBuilder pageBreak) {
-      if (width != null || height != null)
-        return "width/height apply to static-image and static-youtube-video only";
-      pageBreak.withContent(content);
-    } else {
-      return "content/width/height apply to static fields only (static-rich-text, "
-          + "static-image, static-youtube-video, static-section-break, static-page-break)";
+    switch (builder) {
+      case ImageField.ImageFieldBuilder image -> {
+        if (content != null) image.withContent(content);
+        if (width != null) image.withWidth(width);
+        if (height != null) image.withHeight(height);
+      }
+      case YouTubeField.YouTubeFieldBuilder video -> {
+        if (content != null) video.withContent(content);
+        if (width != null) video.withWidth(width);
+        if (height != null) video.withHeight(height);
+      }
+      case RichTextField.RichTextFieldBuilder richText -> {
+        if (width != null || height != null)
+          return "width/height apply to static-image and static-youtube-video only";
+        richText.withContent(content);
+      }
+      case SectionBreakField.SectionBreakFieldBuilder sectionBreak -> {
+        if (width != null || height != null)
+          return "width/height apply to static-image and static-youtube-video only";
+        sectionBreak.withContent(content);
+      }
+      case PageBreakField.PageBreakFieldBuilder pageBreak -> {
+        if (width != null || height != null)
+          return "width/height apply to static-image and static-youtube-video only";
+        pageBreak.withContent(content);
+      }
+      default -> {
+        return "content/width/height apply to static fields only (static-rich-text, "
+            + "static-image, static-youtube-video, static-section-break, static-page-break)";
+      }
     }
     return null;
   }
@@ -371,14 +383,17 @@ public final class CreateFieldTool
   {
     Object raw = args.get(key);
     if (raw == null) return null;
-    if (raw instanceof Integer i) return i;
-    if (raw instanceof Long l) {
-      if (l < Integer.MIN_VALUE || l > Integer.MAX_VALUE)
-        throw new IllegalArgumentException(key + " is out of integer range: " + l);
-      return l.intValue();
-    }
-    if (raw instanceof Number n) return n.intValue();
-    throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
+    return switch (raw) {
+      case Integer i -> i;
+      case Long l -> {
+        if (l < Integer.MIN_VALUE || l > Integer.MAX_VALUE)
+          throw new IllegalArgumentException(key + " is out of integer range: " + l);
+        yield l.intValue();
+      }
+      case Number n -> n.intValue();
+      default ->
+          throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
+    };
   }
 
   private static McpSchema.CallToolResult error(@Nullable String message)

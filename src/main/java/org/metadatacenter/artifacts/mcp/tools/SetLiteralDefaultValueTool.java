@@ -143,28 +143,21 @@ public final class SetLiteralDefaultValueTool
       json.withObject("/_valueConstraints").put("defaultValue", answer.booleanValue());
       return READER.readFieldSchemaArtifact(json);
     }
-    if (field instanceof TextField tf)
-      return TextField.builder(tf).withDefaultValue(stringValue(value)).build();
-    if (field instanceof TextAreaField taf)
-      return TextAreaField.builder(taf).withDefaultValue(stringValue(value)).build();
-    if (field instanceof NumericField nf)
-      return NumericField.builder(nf).withDefaultValue(numericValue(value)).build();
-    if (field instanceof TemporalField tf)
-      return TemporalField.builder(tf).withDefaultValue(stringValue(value)).build();
-    if (field instanceof PhoneNumberField pf)
-      return PhoneNumberField.builder(pf).withDefaultValue(stringValue(value)).build();
-    if (field instanceof EmailField ef)
-      return EmailField.builder(ef).withDefaultValue(stringValue(value)).build();
-    if (field instanceof RadioField rf)
-      return RadioField.builder(rf).withDefaultValue(stringValue(value)).build();
-    if (field instanceof CheckboxField cf)
-      return CheckboxField.builder(cf).withDefaultValue(stringValue(value)).build();
-    if (field instanceof ListField lf)
-      return ListField.builder(lf).withDefaultValue(stringValue(value)).build();
-    throw new IllegalArgumentException("set_literal_default_value does not support a field of input type "
-        + field.fieldUi().inputType() + " — use set_iri_default_value (it covers IRI "
-        + "and controlled-term fields), or check whether the field type supports "
-        + "a default at all (static fields do not).");
+    return switch (field) {
+      case TextField tf -> TextField.builder(tf).withDefaultValue(stringValue(value)).build();
+      case TextAreaField taf -> TextAreaField.builder(taf).withDefaultValue(stringValue(value)).build();
+      case NumericField nf -> NumericField.builder(nf).withDefaultValue(numericValue(value)).build();
+      case TemporalField tf -> TemporalField.builder(tf).withDefaultValue(stringValue(value)).build();
+      case PhoneNumberField pf -> PhoneNumberField.builder(pf).withDefaultValue(stringValue(value)).build();
+      case EmailField ef -> EmailField.builder(ef).withDefaultValue(stringValue(value)).build();
+      case RadioField rf -> RadioField.builder(rf).withDefaultValue(stringValue(value)).build();
+      case CheckboxField cf -> CheckboxField.builder(cf).withDefaultValue(stringValue(value)).build();
+      case ListField lf -> ListField.builder(lf).withDefaultValue(stringValue(value)).build();
+      default -> throw new IllegalArgumentException("set_literal_default_value does not support a field of input type "
+          + field.fieldUi().inputType() + " — use set_iri_default_value (it covers IRI "
+          + "and controlled-term fields), or check whether the field type supports "
+          + "a default at all (static fields do not).");
+    };
   }
 
   private static String stringValue(Object value)

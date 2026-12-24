@@ -319,14 +319,17 @@ public final class AddFieldTool
   {
     Object raw = args.get(key);
     if (raw == null) return null;
-    if (raw instanceof Integer i) return i;
-    if (raw instanceof Long l) {
-      if (l < Integer.MIN_VALUE || l > Integer.MAX_VALUE)
-        throw new IllegalArgumentException(key + " is out of integer range: " + l);
-      return l.intValue();
-    }
-    if (raw instanceof Number n) return n.intValue();
-    throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
+    return switch (raw) {
+      case Integer i -> i;
+      case Long l -> {
+        if (l < Integer.MIN_VALUE || l > Integer.MAX_VALUE)
+          throw new IllegalArgumentException(key + " is out of integer range: " + l);
+        yield l.intValue();
+      }
+      case Number n -> n.intValue();
+      default ->
+          throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
+    };
   }
 
   /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */

@@ -162,17 +162,19 @@ public final class SetIriDefaultValueTool
 
   private static FieldSchemaArtifact rebuildWithDefault(FieldSchemaArtifact field, URI iri)
   {
-    if (field instanceof LinkField lf) return LinkField.builder(lf).withDefaultValue(iri).build();
-    if (field instanceof RorField rf) return RorField.builder(rf).withDefaultValue(iri).build();
-    if (field instanceof OrcidField of) return OrcidField.builder(of).withDefaultValue(iri).build();
-    if (field instanceof PfasField pf) return PfasField.builder(pf).withDefaultValue(iri).build();
-    if (field instanceof RridField rf) return RridField.builder(rf).withDefaultValue(iri).build();
-    if (field instanceof PubMedField pmf) return PubMedField.builder(pmf).withDefaultValue(iri).build();
-    if (field instanceof NihGrantIdField nf) return NihGrantIdField.builder(nf).withDefaultValue(iri).build();
-    if (field instanceof DoiField df) return DoiField.builder(df).withDefaultValue(iri).build();
-    throw new IllegalArgumentException("set_iri_default_value works only on IRI fields "
-        + "(link, ROR, ORCID, PFAS, RRID, PubMed, NIH-grant-ID, DOI) and "
-        + "controlled-term fields; got a field of input type " + field.fieldUi().inputType());
+    return switch (field) {
+      case LinkField lf -> LinkField.builder(lf).withDefaultValue(iri).build();
+      case RorField rf -> RorField.builder(rf).withDefaultValue(iri).build();
+      case OrcidField of -> OrcidField.builder(of).withDefaultValue(iri).build();
+      case PfasField pf -> PfasField.builder(pf).withDefaultValue(iri).build();
+      case RridField rf -> RridField.builder(rf).withDefaultValue(iri).build();
+      case PubMedField pmf -> PubMedField.builder(pmf).withDefaultValue(iri).build();
+      case NihGrantIdField nf -> NihGrantIdField.builder(nf).withDefaultValue(iri).build();
+      case DoiField df -> DoiField.builder(df).withDefaultValue(iri).build();
+      default -> throw new IllegalArgumentException("set_iri_default_value works only on IRI fields "
+          + "(link, ROR, ORCID, PFAS, RRID, PubMed, NIH-grant-ID, DOI) and "
+          + "controlled-term fields; got a field of input type " + field.fieldUi().inputType());
+    };
   }
 
   private static String formatErrors(ValidationReport report)

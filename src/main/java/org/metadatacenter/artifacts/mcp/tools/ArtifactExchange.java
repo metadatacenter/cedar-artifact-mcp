@@ -252,17 +252,14 @@ final class ArtifactExchange
   /** The JSON type a decoded argument value had, for a message that says what was expected instead. */
   static String jsonType(Object value)
   {
-    if (value instanceof String)
-      return "a string";
-    if (value instanceof Number)
-      return "a number";
-    if (value instanceof Boolean)
-      return "a boolean";
-    if (value instanceof java.util.Map<?, ?>)
-      return "an object";
-    if (value instanceof java.util.Collection<?> || value.getClass().isArray())
-      return "an array";
-    return "a value of another type";
+    return switch (value) {
+      case String ignored -> "a string";
+      case Number ignored -> "a number";
+      case Boolean ignored -> "a boolean";
+      case java.util.Map<?, ?> ignored -> "an object";
+      case java.util.Collection<?> ignored -> "an array";
+      default -> value.getClass().isArray() ? "an array" : "a value of another type";
+    };
   }
 
   /**
