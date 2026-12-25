@@ -127,7 +127,7 @@ public final class SetIriDefaultValueTool
       return error("label applies only to controlled-term fields — plain IRI-field "
           + "schema defaults are bare URIs. If this field is meant to be "
           + "controlled-term, attach a constraint first via set_class_constraint / "
-          + "set_ontology_constraint / set_branch_constraint / set_valueset_constraint.");
+          + "set_ontology_constraint / set_branch_constraint.");
 
     FieldSchemaArtifact updated;
     try {

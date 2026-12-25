@@ -416,12 +416,6 @@ final class ToolArgumentRobustnessTest
           args.put("branch_iri", "http://purl.obolibrary.org/obo/DOID_4");
           args.put("branch_label", "disease");
         }
-        case "set_valueset_constraint" -> {
-          args.put("field", termField);
-          args.put("value_set_iri", "https://cadsr.nci.nih.gov/metadata/CADSR-VS/abc");
-          args.put("vs_collection", "CADSR-VS");
-          args.put("name", "Example value set");
-        }
         case "remove_constraint" -> {
           args.put("field", constrainedTermField);
           args.put("iri", "http://purl.obolibrary.org/obo/DOID_4");

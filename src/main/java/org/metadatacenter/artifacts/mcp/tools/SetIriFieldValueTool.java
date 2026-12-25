@@ -195,8 +195,7 @@ public final class SetIriFieldValueTool
         return error("field at '" + fieldPath + "' has input type " + inputType
             + ", not an IRI type — use set_literal_field_value. If this field is meant "
             + "to be controlled-term, attach a constraint to the schema field first via "
-            + "set_class_constraint / set_ontology_constraint / set_branch_constraint / "
-            + "set_valueset_constraint.");
+            + "set_class_constraint / set_ontology_constraint / set_branch_constraint.");
       try {
         newFieldInstance = buildIriFieldInstance(inputType, iri, label);
       } catch (IllegalArgumentException e) {

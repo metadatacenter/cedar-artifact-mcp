@@ -191,12 +191,12 @@ public final class CreateFieldTool
                 + "param that doesn't apply to the chosen field type is rejected with a "
                 + "clear error.\n\n"
                 + "For shapes that need structured sub-objects — controlled-term values "
-                + "(class/branch/ontology/valueSet constraints), radio/checkbox/list inline "
+                + "(class/branch/ontology constraints), radio/checkbox/list inline "
                 + "values, multi-instance configuration, default values — author them in YAML "
                 + "('render_schema_artifact') instead. Constraints and default values can also be "
                 + "layered onto a created field via 'set_class_constraint', "
                 + "'set_branch_constraint', 'set_ontology_constraint', "
-                + "'set_valueset_constraint', 'set_literal_default_value', and "
+                + "'set_literal_default_value', and "
                 + "'set_iri_default_value'.")
         .build();
   }

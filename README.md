@@ -235,9 +235,8 @@ children:
 ### Controlled-term fields with BioPortal
 
 CEDAR's defining feature is **controlled vocabularies**: a field can be
-bound to an ontology class, a whole ontology, a subtree of one, or a curated
-value set, so every value carries a stable IRI as well as a human-readable
-label.
+bound to an ontology class, a whole ontology or a subtree of one, so every
+value carries a stable IRI as well as a human-readable label.
 Authoring those bindings by hand means looking up IRIs in BioPortal and
 pasting in the right `termBaseIri` / `sourceAcronym` / `sourceName` / `termBaseLabel` tuple
 — error-prone, and the IRI is the part the LLM is *least* likely to invent
@@ -246,8 +245,7 @@ correctly.
 The companion
 [`bioportal-term-mcp`](https://github.com/metadatacenter/bioportal-term-mcp)
 exposes BioPortal search and lookup as tools an LLM can call —
-`find_ontology`, `find_class`, `find_value_set`, `get_class`, `get_ontology`,
-`get_value_set` — so the same LLM that's driving the artifact MCP can
+`find_ontology`, `find_class`, `get_class`, `get_ontology` — so the same LLM that's driving the artifact MCP can
 discover the IRIs and tuples it needs without leaving the conversation. The
 two MCPs are designed to pair: the bioportal one returns exactly the
 `termBaseIri` / `sourceAcronym` / `sourceName` / `termBaseLabel` shape the artifact MCP's
@@ -429,7 +427,7 @@ nothing.
 |---|---|
 | Create | `create_template` · `create_element` · `create_field` · `create_template_instance` · `create_element_instance` |
 | Compose | `add_field` · `add_element` · `replace_field` · `replace_element` · `reorder_children` · `remove_child` |
-| Configure | `set_class_constraint` · `set_ontology_constraint` · `set_branch_constraint` · `set_valueset_constraint` · `remove_constraint` · `set_options` · `set_literal_default_value` · `set_iri_default_value` |
+| Configure | `set_class_constraint` · `set_ontology_constraint` · `set_branch_constraint` · `remove_constraint` · `set_options` · `set_literal_default_value` · `set_iri_default_value` |
 | Annotate | `set_literal_annotation` · `set_iri_annotation` · `remove_annotation` |
 | Populate | `set_literal_field_value` · `set_iri_field_value` · `set_element_instance` · `unset_field_value` · `set_attribute_value` · `unset_attribute_value` |
 | Validate | `validate_schema_artifact` · `validate_instance_artifact` |
@@ -563,12 +561,7 @@ named ontology. The input tuple matches `bioportal-term-mcp`'s `get_ontology`.
 Scopes a controlled-term field to an ontology subtree rooted at a named class.
 `max_depth` defaults to `0` (unbounded).
 
-### `set_valueset_constraint(field, value_set_iri, vs_collection, name)`
-
-Pins a controlled-term field to a curated value set hosted in BioPortal (e.g.
-in `CEDARVS` or `HRAVS`).
-
-All four constraint tools accept either an empty controlled-term field or a
+All three constraint tools accept either an empty controlled-term field or a
 plain text-field as input, and either one comes back as a controlled-term
 field carrying the constraint. Constraints accumulate: a field may carry
 several, mixing kinds.
@@ -576,12 +569,12 @@ several, mixing kinds.
 ### `remove_constraint(field, iri)`
 
 Detaches a constraint, addressed by the IRI it points at — the class IRI,
-ontology IRI, branch root IRI, or value-set IRI it was attached with. One
-tool for all four kinds. Setting is split because the input tuples differ,
-but removal needs only identity, and an unknown IRI errors with a
-kind-labelled listing of the field's current constraints. Removing the
-*last* constraint is allowed, and leaves a controlled-term field with no
-constraints. It is refused while a controlled-term default value would be
+ontology IRI or branch root IRI it was attached with. One tool covers every
+kind, including a value set that an existing field carries. Setting is split
+because the input tuples differ, but removal needs only identity, and an
+unknown IRI errors with a kind-labelled listing of the field's current
+constraints. Removing the *last* constraint is allowed, and leaves a
+controlled-term field with no constraints. It is refused while a controlled-term default value would be
 orphaned (unset or change the default first). Literal options are not
 constraints in this sense — `set_options` has replace semantics, so removing
 an option is restating the list.

@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Shared plumbing for the four {@code set_*_constraint} tools (and the controlled-term branch of
+ * Shared plumbing for the three {@code set_*_constraint} tools (and the controlled-term branch of
  * {@code set_iri_default_value}).
  *
  * <p>Each tool reads a controlled-term (or text) field (YAML or JSON), mutates the field's

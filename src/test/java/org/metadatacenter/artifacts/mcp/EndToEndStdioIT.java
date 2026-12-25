@@ -129,8 +129,6 @@ final class EndToEndStdioIT
           "set_ontology_constraint tool should be listed; got " + toolNames);
       assertTrue(toolNames.contains("set_branch_constraint"),
           "set_branch_constraint tool should be listed; got " + toolNames);
-      assertTrue(toolNames.contains("set_valueset_constraint"),
-          "set_valueset_constraint tool should be listed; got " + toolNames);
       assertTrue(toolNames.contains("set_literal_default_value"),
           "set_literal_default_value tool should be listed; got " + toolNames);
       assertTrue(toolNames.contains("set_iri_default_value"),
@@ -775,7 +773,7 @@ final class EndToEndStdioIT
 
       java.util.Set<String> names = new java.util.TreeSet<>();
       tools.forEach(tool -> names.add(tool.path("name").asText()));
-      assertEquals(36, names.size(), names.toString());
+      assertEquals(35, names.size(), names.toString());
 
       List<String> problems = new ArrayList<>();
       for (JsonNode tool : tools) {

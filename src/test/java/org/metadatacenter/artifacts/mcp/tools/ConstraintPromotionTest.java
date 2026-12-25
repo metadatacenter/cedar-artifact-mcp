@@ -54,12 +54,7 @@ final class ConstraintPromotionTest
             arguments -> SetBranchConstraintTool.handler(null,
                 ToolCalls.request("set_branch_constraint", arguments)),
             Map.of("branch_iri", "http://purl.obolibrary.org/obo/DOID_4", "ontology_name", "Human Disease Ontology",
-                "ontology_acronym", "DOID", "branch_label", "Disease")),
-        Arguments.of("set_valueset_constraint", (Function<Map<String, Object>, McpSchema.CallToolResult>)
-            arguments -> SetValueSetConstraintTool.handler(null,
-                ToolCalls.request("set_valueset_constraint", arguments)),
-            Map.of("value_set_iri", "https://example.org/cedarvs/area-units", "vs_collection", "CEDARVS",
-                "name", "Area units")));
+                "ontology_acronym", "DOID", "branch_label", "Disease")));
   }
 
   @ParameterizedTest(name = "{0}")

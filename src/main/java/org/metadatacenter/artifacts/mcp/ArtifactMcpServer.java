@@ -18,7 +18,6 @@ import org.metadatacenter.artifacts.mcp.tools.ConvertArtifactFileTool;
 import org.metadatacenter.artifacts.mcp.tools.SetIriDefaultValueTool;
 import org.metadatacenter.artifacts.mcp.tools.SetOntologyConstraintTool;
 import org.metadatacenter.artifacts.mcp.tools.SetOptionsTool;
-import org.metadatacenter.artifacts.mcp.tools.SetValueSetConstraintTool;
 import org.metadatacenter.artifacts.mcp.tools.CreateElementTool;
 import org.metadatacenter.artifacts.mcp.tools.CreateFieldTool;
 import org.metadatacenter.artifacts.mcp.tools.CreateElementInstanceTool;
@@ -122,7 +121,6 @@ public final class ArtifactMcpServer
         register(SetOntologyConstraintTool.tool(), SetOntologyConstraintTool::handler),
         register(SetOptionsTool.tool(), SetOptionsTool::handler),
         register(SetBranchConstraintTool.tool(), SetBranchConstraintTool::handler),
-        register(SetValueSetConstraintTool.tool(), SetValueSetConstraintTool::handler),
         register(RemoveConstraintTool.tool(), RemoveConstraintTool::handler),
         register(SetLiteralDefaultValueTool.tool(), SetLiteralDefaultValueTool::handler),
         register(SetIriDefaultValueTool.tool(), SetIriDefaultValueTool::handler),
