@@ -141,6 +141,7 @@ public final class SetElementInstanceTool
     // A YAML instance is sparse — unset slots are omitted. Inflate against the template so
     // the addressed element slot (an empty list for a fresh multi-instance element) exists.
     try {
+      PropertyIris.requireNoContextConflicts(template, instance);
       instance = InstanceInflater.inflate(template, instance);
     } catch (RuntimeException e) {
       return error("instance does not match template (could not inflate): " + e.getMessage());

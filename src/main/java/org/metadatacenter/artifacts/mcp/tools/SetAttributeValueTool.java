@@ -3,6 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,11 @@ public final class SetAttributeValueTool
         "type", "string",
         "description",
         "The literal (string) value for the attribute, stored as @value."));
+    properties.put("property_iri", Map.of(
+        "type", "string",
+        "description",
+        "Optional absolute property IRI for this dynamic attribute in the instance @context. "
+            + "When omitted, any existing mapping for attribute_name is retained."));
 
     Map<String, Object> schema = ToolSchemas.object(properties,
         List.of("template", "instance", "field_path", "attribute_name", "value"));
@@ -76,6 +82,13 @@ public final class SetAttributeValueTool
       return AttributeValueEditing.error("value is required");
     String value = args.get("value").toString();
 
+    URI propertyIri;
+    try {
+      propertyIri = PropertyIris.optionalAbsoluteIri(args, "property_iri");
+    } catch (IllegalArgumentException e) {
+      return AttributeValueEditing.error(e.getMessage());
+    }
+
     return AttributeValueEditing.apply(
         AttributeValueEditing.stringArg(args, "template"),
         AttributeValueEditing.stringArg(args, "instance"),
@@ -83,6 +96,7 @@ public final class SetAttributeValueTool
         group -> {
           group.put(attributeName, AttributeValueEditing.literal(value));
           return group;
-        });
+        },
+        new InstanceAttributeValues.ContextChange(attributeName, propertyIri, false));
   }
 }

@@ -44,6 +44,12 @@ public final class CreateTemplateTool
             + "omitted: CEDAR mints an artifact's identifier when it is created on a server, so a "
             + "template built here carries none until then. Supply one only to repeat an id a "
             + "CEDAR repository already assigned. Must be an absolute IRI."));
+    properties.put("header", Map.of(
+        "type", "string",
+        "description", "Optional display header text shown at the top of forms rendered from this template (_ui.header)."));
+    properties.put("footer", Map.of(
+        "type", "string",
+        "description", "Optional display footer text shown at the bottom of forms rendered from this template (_ui.footer)."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("name"));
 
@@ -100,15 +106,32 @@ public final class CreateTemplateTool
       id = null;
     }
 
+    String header = null;
+    if (args.containsKey("header") && args.get("header") != null) {
+      Object raw = args.get("header");
+      if (!(raw instanceof String s))
+        return error("header must be a string (got " + ArtifactExchange.jsonType(raw) + ")");
+      if (!s.isEmpty()) header = s;
+    }
+    String footer = null;
+    if (args.containsKey("footer") && args.get("footer") != null) {
+      Object raw = args.get("footer");
+      if (!(raw instanceof String s))
+        return error("footer must be a string (got " + ArtifactExchange.jsonType(raw) + ")");
+      if (!s.isEmpty()) footer = s;
+    }
+
     TemplateSchemaArtifact template;
     try {
-      template = TemplateSchemaArtifact.builder()
+      TemplateSchemaArtifact.Builder builder = TemplateSchemaArtifact.builder()
           .withName(name)
           .withDescription(description)
           .withVersion(version)
           .withStatus(status)
-          .withJsonLdId(id)
-          .build();
+          .withJsonLdId(id);
+      if (header != null) builder.withHeader(header);
+      if (footer != null) builder.withFooter(footer);
+      template = builder.build();
     } catch (RuntimeException e) {
       return error("template build failed: " + e.getMessage());
     }

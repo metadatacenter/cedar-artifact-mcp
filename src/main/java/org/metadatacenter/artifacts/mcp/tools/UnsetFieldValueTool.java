@@ -128,6 +128,7 @@ public final class UnsetFieldValueTool
     // the addressed slot exists; that is also what makes clearing idempotent (clearing a
     // never-set field clears the freshly inflated empty slot).
     try {
+      PropertyIris.requireNoContextConflicts(template, instance);
       instance = InstanceInflater.inflate(template, instance);
     } catch (RuntimeException e) {
       return error("instance does not match template (could not inflate): " + e.getMessage());

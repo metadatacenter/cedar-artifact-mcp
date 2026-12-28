@@ -15,7 +15,6 @@ import org.metadatacenter.model.validation.report.ErrorItem;
 import org.metadatacenter.model.validation.report.ValidationReport;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,11 +88,12 @@ public final class ReplaceElementTool
     properties.put("property_iri", Map.of(
         "type", "string",
         "description",
-        "IRI of the ontology property this element maps to in instances (the JSON-LD "
-            + "@context mapping for this key) — what makes instance values real linked "
-            + "data rather than plain JSON. Optional; when omitted, whatever the child "
-            + "already carries is preserved. Per-add-site, since the same reusable element "
-            + "may map to different properties in different parents."));
+        "Absolute IRI of the ontology property this element maps to in instances (the JSON-LD "
+            + "@context mapping for this key). Optional: explicit property_iri wins, else the "
+            + "replacement element's own property IRI, else the replaced slot's existing property "
+            + "IRI is retained; any missing mapping on the element or its ordinary nested children "
+            + "is assigned a unique https://schema.metadatacenter.org/properties/<UUID> IRI "
+            + "automatically."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("parent", "child", "key"));
 
@@ -152,7 +152,7 @@ public final class ReplaceElementTool
     }
     URI propertyIri;
     try {
-      propertyIri = optionalUriArg(args, "property_iri");
+      propertyIri = PropertyIris.optionalAbsoluteIri(args, "property_iri");
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     }
@@ -178,35 +178,29 @@ public final class ReplaceElementTool
       return error(e.getMessage());
     }
 
-    ElementSchemaArtifact child;
+    ElementSchemaArtifact parsedChild;
     try {
-      ElementSchemaArtifact parsed = READER.readElementSchemaArtifact(childObject);
-      // Rebuild the child applying the per-add-site overrides (isMultiInstance plus
-      // its companion minItems/maxItems bounds), discarding whatever the child artifact
-      // carried for those. The same reusable element can be single- or multi-instance
-      // in different parents, with different bounds in each.
-      ElementSchemaArtifact.Builder rebuild = ElementSchemaArtifact.builder(parsed)
-          .withIsMultiple(isMultiInstance);
-      if (minItems != null) rebuild.withMinItems(minItems);
-      if (maxItems != null) rebuild.withMaxItems(maxItems);
-      if (propertyIri != null) rebuild.withPropertyUri(propertyIri);
-      child = rebuild.build();
+      parsedChild = PropertyIris.ensureOnElement(READER.readElementSchemaArtifact(childObject));
     } catch (ArtifactParseException e) {
       return error("child rejected by reader (must be a CEDAR element): " + e.getMessage());
     } catch (RuntimeException e) {
       return error("element reader failed: " + ArtifactExchange.reason(e));
     }
 
-    String label = nameOverride == null || nameOverride.isBlank() ? child.name() : nameOverride;
+    String label = nameOverride == null || nameOverride.isBlank() ? parsedChild.name() : nameOverride;
     String descriptionLabel = descriptionOverride == null || descriptionOverride.isBlank()
-        ? child.description() : descriptionOverride;
+        ? parsedChild.description() : descriptionOverride;
 
     ObjectNode rendered;
     try {
       rendered = switch (parentKind) {
         case TEMPLATE -> {
-          TemplateSchemaArtifact parent = READER.readTemplateSchemaArtifact(parentObject);
+          TemplateSchemaArtifact parent = PropertyIris.ensureOnTemplate(
+              READER.readTemplateSchemaArtifact(parentObject));
           int position = parent.templateUi().order().indexOf(key);
+          URI previousSlotIri = PropertyIris.existingChildPropertyIri(parent, key);
+          ElementSchemaArtifact child = buildReplacementElement(
+              parsedChild, isMultiInstance, minItems, maxItems, propertyIri, previousSlotIri);
           TemplateSchemaArtifact.Builder builder = TemplateSchemaArtifact.builder(parent);
           if (parent.isField(key)) {
             builder.withoutFieldSchema(key);
@@ -223,8 +217,12 @@ public final class ReplaceElementTool
           yield node;
         }
         case ELEMENT -> {
-          ElementSchemaArtifact parent = READER.readElementSchemaArtifact(parentObject);
+          ElementSchemaArtifact parent = PropertyIris.ensureOnElement(
+              READER.readElementSchemaArtifact(parentObject));
           int position = parent.elementUi().order().indexOf(key);
+          URI previousSlotIri = PropertyIris.existingChildPropertyIri(parent, key);
+          ElementSchemaArtifact child = buildReplacementElement(
+              parsedChild, isMultiInstance, minItems, maxItems, propertyIri, previousSlotIri);
           ElementSchemaArtifact.Builder builder = ElementSchemaArtifact.builder(parent);
           if (parent.isField(key)) {
             builder.withoutFieldSchema(key);
@@ -316,16 +314,17 @@ public final class ReplaceElementTool
     };
   }
 
-  /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */
-  private static @Nullable URI optionalUriArg(Map<String, Object> args, String key)
+  private static ElementSchemaArtifact buildReplacementElement(
+      ElementSchemaArtifact parsed, boolean isMultiInstance,
+      @Nullable Integer minItems, @Nullable Integer maxItems,
+      @Nullable URI explicitPropertyIri, @Nullable URI previousSlotIri)
   {
-    Object raw = args.get(key);
-    if (raw == null || raw.toString().isBlank()) return null;
-    try {
-      return new URI(raw.toString());
-    } catch (URISyntaxException e) {
-      throw new IllegalArgumentException(key + " is not a valid URI: " + e.getMessage());
-    }
+    ElementSchemaArtifact.Builder rebuild = ElementSchemaArtifact.builder(parsed)
+        .withIsMultiple(isMultiInstance);
+    if (minItems != null) rebuild.withMinItems(minItems);
+    if (maxItems != null) rebuild.withMaxItems(maxItems);
+    rebuild.withPropertyUri(PropertyIris.resolveElementPropertyIri(parsed, explicitPropertyIri, previousSlotIri));
+    return rebuild.build();
   }
 
   private static McpSchema.CallToolResult error(@Nullable String message)

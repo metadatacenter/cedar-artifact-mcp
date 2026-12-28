@@ -15,7 +15,6 @@ import org.metadatacenter.model.validation.report.ErrorItem;
 import org.metadatacenter.model.validation.report.ValidationReport;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,11 +87,12 @@ public final class AddElementTool
     properties.put("property_iri", Map.of(
         "type", "string",
         "description",
-        "IRI of the ontology property this element maps to in instances (the JSON-LD "
+        "Absolute IRI of the ontology property this element maps to in instances (the JSON-LD "
             + "@context mapping for this key) — what makes instance values real linked "
-            + "data rather than plain JSON. Optional; when omitted, whatever the child "
-            + "already carries is preserved. Per-add-site, since the same reusable element "
-            + "may map to different properties in different parents."));
+            + "data rather than plain JSON. Optional: supplied vocabulary IRIs and existing child "
+            + "property IRIs (including nested children) are preserved; any missing mapping on the "
+            + "added element or its ordinary nested children is assigned a unique "
+            + "https://schema.metadatacenter.org/properties/<UUID> IRI automatically."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("parent", "child"));
 
@@ -147,7 +147,7 @@ public final class AddElementTool
     }
     URI propertyIri;
     try {
-      propertyIri = optionalUriArg(args, "property_iri");
+      propertyIri = PropertyIris.optionalAbsoluteIri(args, "property_iri");
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     }
@@ -175,7 +175,8 @@ public final class AddElementTool
 
     ElementSchemaArtifact child;
     try {
-      ElementSchemaArtifact parsed = READER.readElementSchemaArtifact(childObject);
+      ElementSchemaArtifact parsed = PropertyIris.ensureOnElement(
+          READER.readElementSchemaArtifact(childObject));
       // Rebuild the child applying the per-add-site overrides (isMultiInstance plus
       // its companion minItems/maxItems bounds), discarding whatever the child artifact
       // carried for those. The same reusable element can be single- or multi-instance
@@ -184,7 +185,7 @@ public final class AddElementTool
           .withIsMultiple(isMultiInstance);
       if (minItems != null) rebuild.withMinItems(minItems);
       if (maxItems != null) rebuild.withMaxItems(maxItems);
-      if (propertyIri != null) rebuild.withPropertyUri(propertyIri);
+      rebuild.withPropertyUri(PropertyIris.resolveElementPropertyIri(parsed, propertyIri, null));
       child = rebuild.build();
     } catch (ArtifactParseException e) {
       return error("child rejected by reader (must be a CEDAR element): " + e.getMessage());
@@ -201,14 +202,16 @@ public final class AddElementTool
     try {
       rendered = switch (parentKind) {
         case TEMPLATE -> {
-          TemplateSchemaArtifact parent = READER.readTemplateSchemaArtifact(parentObject);
+          TemplateSchemaArtifact parent = PropertyIris.ensureOnTemplate(
+              READER.readTemplateSchemaArtifact(parentObject));
           TemplateSchemaArtifact updated = TemplateSchemaArtifact.builder(parent)
               .withElementSchema(key, child, label, descriptionLabel)
               .build();
           yield RENDERER.renderTemplateSchemaArtifact(updated);
         }
         case ELEMENT -> {
-          ElementSchemaArtifact parent = READER.readElementSchemaArtifact(parentObject);
+          ElementSchemaArtifact parent = PropertyIris.ensureOnElement(
+              READER.readElementSchemaArtifact(parentObject));
           ElementSchemaArtifact updated = ElementSchemaArtifact.builder(parent)
               .withElementSchema(key, child, label, descriptionLabel)
               .build();
@@ -286,18 +289,6 @@ public final class AddElementTool
       default ->
           throw new IllegalArgumentException(key + " must be an integer (got " + ArtifactExchange.jsonType(raw) + ")");
     };
-  }
-
-  /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */
-  private static @Nullable URI optionalUriArg(Map<String, Object> args, String key)
-  {
-    Object raw = args.get(key);
-    if (raw == null || raw.toString().isBlank()) return null;
-    try {
-      return new URI(raw.toString());
-    } catch (URISyntaxException e) {
-      throw new IllegalArgumentException(key + " is not a valid URI: " + e.getMessage());
-    }
   }
 
   private static McpSchema.CallToolResult error(@Nullable String message)

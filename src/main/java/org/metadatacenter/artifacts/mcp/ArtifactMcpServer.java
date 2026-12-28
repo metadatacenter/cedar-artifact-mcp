@@ -40,6 +40,12 @@ import org.metadatacenter.artifacts.mcp.tools.UnsetFieldValueTool;
 import org.metadatacenter.artifacts.mcp.tools.RenderSchemaArtifactTool;
 import org.metadatacenter.artifacts.mcp.tools.RenderInstanceArtifactTool;
 import org.metadatacenter.artifacts.mcp.tools.ValidateInstanceArtifactTool;
+import org.metadatacenter.artifacts.mcp.tools.AddTermExclusionTool;
+import org.metadatacenter.artifacts.mcp.tools.BindFieldValueConstraintTool;
+import org.metadatacenter.artifacts.mcp.tools.CreateValueConstraintTool;
+import org.metadatacenter.artifacts.mcp.tools.RemoveTermExclusionTool;
+import org.metadatacenter.artifacts.mcp.tools.SetFieldMetadataTool;
+import org.metadatacenter.artifacts.mcp.tools.SetTemplateHeaderFooterTool;
 import org.metadatacenter.artifacts.mcp.tools.ValidateSchemaArtifactTool;
 
 import java.util.LinkedHashMap;
@@ -109,6 +115,10 @@ public final class ArtifactMcpServer
         register(CreateTemplateTool.tool(), CreateTemplateTool::handler),
         register(CreateElementTool.tool(), CreateElementTool::handler),
         register(CreateFieldTool.tool(), CreateFieldTool::handler),
+        register(CreateValueConstraintTool.tool(), CreateValueConstraintTool::handler),
+        register(BindFieldValueConstraintTool.tool(), BindFieldValueConstraintTool::handler),
+        register(SetFieldMetadataTool.tool(), SetFieldMetadataTool::handler),
+        register(SetTemplateHeaderFooterTool.tool(), SetTemplateHeaderFooterTool::handler),
         register(RenderSchemaArtifactTool.tool(), RenderSchemaArtifactTool::handler),
         register(RenderInstanceArtifactTool.tool(), RenderInstanceArtifactTool::handler),
         register(AddFieldTool.tool(), AddFieldTool::handler),
@@ -122,6 +132,8 @@ public final class ArtifactMcpServer
         register(SetOptionsTool.tool(), SetOptionsTool::handler),
         register(SetBranchConstraintTool.tool(), SetBranchConstraintTool::handler),
         register(RemoveConstraintTool.tool(), RemoveConstraintTool::handler),
+        register(AddTermExclusionTool.tool(), AddTermExclusionTool::handler),
+        register(RemoveTermExclusionTool.tool(), RemoveTermExclusionTool::handler),
         register(SetLiteralDefaultValueTool.tool(), SetLiteralDefaultValueTool::handler),
         register(SetIriDefaultValueTool.tool(), SetIriDefaultValueTool::handler),
         register(CreateTemplateInstanceTool.tool(), CreateTemplateInstanceTool::handler),

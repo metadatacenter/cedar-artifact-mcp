@@ -48,6 +48,14 @@ final class AttributeValueEditing
       @Nullable String templateText, @Nullable String instanceText, @Nullable String fieldPath,
       UnaryOperator<LinkedHashMap<String, FieldInstanceArtifact>> groupOp)
   {
+    return apply(templateText, instanceText, fieldPath, groupOp, InstanceAttributeValues.ContextChange.NONE);
+  }
+
+  static McpSchema.CallToolResult apply(
+      @Nullable String templateText, @Nullable String instanceText, @Nullable String fieldPath,
+      UnaryOperator<LinkedHashMap<String, FieldInstanceArtifact>> groupOp,
+      InstanceAttributeValues.ContextChange contextChange)
+  {
     if (templateText == null || templateText.isBlank())
       return error("template is required and must not be blank");
     if (instanceText == null || instanceText.isBlank())
@@ -75,6 +83,7 @@ final class AttributeValueEditing
 
     // Inflate so the attribute-value group (and any enclosing elements) exist before editing.
     try {
+      PropertyIris.requireNoContextConflicts(template, instance);
       instance = InstanceInflater.inflate(template, instance);
     } catch (RuntimeException e) {
       return error("instance does not match template (could not inflate): " + e.getMessage());
@@ -93,7 +102,7 @@ final class AttributeValueEditing
 
     TemplateInstanceArtifact updated;
     try {
-      updated = InstanceAttributeValues.apply(instance, fieldPath, groupOp);
+      updated = InstanceAttributeValues.apply(instance, fieldPath, groupOp, contextChange);
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
     } catch (RuntimeException e) {

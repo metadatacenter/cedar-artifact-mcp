@@ -9,7 +9,6 @@ import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateSchemaArtifact;
 import org.metadatacenter.artifacts.model.renderer.JsonArtifactRenderer;
-import org.metadatacenter.artifacts.model.tools.InstanceInflater;
 import org.metadatacenter.model.validation.CedarValidator;
 import org.metadatacenter.model.validation.ModelValidator;
 import org.metadatacenter.model.validation.report.ValidationReport;
@@ -118,7 +117,7 @@ public final class ValidateInstanceArtifactTool
     try {
       TemplateSchemaArtifact template = ArtifactExchange.readTemplate(templateText);
       TemplateInstanceArtifact sparse = ArtifactExchange.readInstance(instanceText);
-      instanceNode = JSON_RENDERER.renderTemplateInstanceArtifact(InstanceInflater.inflate(template, sparse));
+      instanceNode = JSON_RENDERER.renderTemplateInstanceArtifact(template, sparse);
     } catch (RuntimeException inflateFailed) {
       try {
         instanceNode = ArtifactExchange.toObjectNode(instanceText);
@@ -143,8 +142,7 @@ public final class ValidateInstanceArtifactTool
     try {
       ElementSchemaArtifact element = ArtifactExchange.readElement(elementText);
       ElementInstanceArtifact sparse = ArtifactExchange.readElementInstance(instanceText);
-      entryNode = JSON_RENDERER.renderElementInstanceArtifact(
-          InstanceInflater.inflateElement(element, sparse));
+      entryNode = JSON_RENDERER.renderElementInstanceArtifact(element, sparse);
     } catch (RuntimeException inflateFailed) {
       try {
         entryNode = ArtifactExchange.toObjectNode(instanceText);

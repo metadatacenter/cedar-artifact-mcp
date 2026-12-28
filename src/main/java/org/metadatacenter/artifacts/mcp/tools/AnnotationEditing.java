@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
+import org.metadatacenter.artifacts.model.reader.JsonArtifactReader;
+import org.metadatacenter.artifacts.model.renderer.JsonArtifactRenderer;
 import org.metadatacenter.model.validation.CedarValidator;
 import org.metadatacenter.model.validation.ModelValidator;
 import org.metadatacenter.model.validation.report.ErrorItem;
@@ -34,6 +36,8 @@ final class AnnotationEditing
   static final String JSON_LD_ID = "@id";
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
+  private static final JsonArtifactReader READER = new JsonArtifactReader();
+  private static final JsonArtifactRenderer RENDERER = new JsonArtifactRenderer();
   private static final ModelValidator VALIDATOR = new CedarValidator();
 
   private AnnotationEditing() {}
@@ -82,11 +86,20 @@ final class AnnotationEditing
     else
       node.set(ANNOTATIONS, annotations);
 
+    if (kind == ArtifactKinds.Kind.TEMPLATE) {
+      node = RENDERER.renderTemplateSchemaArtifact(
+          PropertyIris.ensureOnTemplate(READER.readTemplateSchemaArtifact(node)));
+    } else if (kind == ArtifactKinds.Kind.ELEMENT) {
+      node = RENDERER.renderElementSchemaArtifact(
+          PropertyIris.ensureOnElement(READER.readElementSchemaArtifact(node)));
+    }
+
     try {
       ValidationReport report = switch (kind) {
         case TEMPLATE -> VALIDATOR.validateTemplate(node);
         case ELEMENT -> VALIDATOR.validateTemplateElement(node);
         case FIELD -> VALIDATOR.validateTemplateField(node);
+        case VALUE_CONSTRAINT -> VALIDATOR.validateValueConstraint(node);
         case INSTANCE -> null;
       };
       if (report != null && !"true".equals(report.getValidationStatus()))

@@ -97,6 +97,16 @@ public final class CreateFieldTool
             + "omitted: CEDAR mints an artifact's identifier when it is created on a server, so a "
             + "field built here carries none until then. Supply one only to repeat an id a "
             + "CEDAR repository already assigned. Must be an absolute IRI."));
+    properties.put("preferred_label", Map.of(
+        "type", "string",
+        "description", "Optional preferred question text (skos:prefLabel) shown in forms instead of the field name."));
+    properties.put("alternate_labels", Map.of(
+        "type", "array",
+        "items", Map.of("type", "string"),
+        "description", "Optional alternative question phrasings (skos:altLabel)."));
+    properties.put("language", Map.of(
+        "type", "string",
+        "description", "Optional language tag for the field labels (e.g. \"en\", \"hu\")."));
 
     // ---- Per-type configuration (all optional; applicable only to the matching type) ----
 
@@ -255,6 +265,8 @@ public final class CreateFieldTool
       FieldSchemaArtifactBuilder<?> builder = FieldBuilders.builderFor(type);
       builder.withName(name).withDescription(description).withVersion(version).withStatus(status);
       builder.withJsonLdId(id);
+      String metadataError = applyQuestionMetadata(builder, args);
+      if (metadataError != null) return error(metadataError);
       String configError = applyTypeSpecificConfig(builder, type, args);
       if (configError != null) return error(configError);
       String optionsError = applyOptions(builder, args);
@@ -293,6 +305,31 @@ public final class CreateFieldTool
    * Apply the optional {@code options} list to a choice-field builder. Returns an error message
    * for a non-choice builder or malformed list, {@code null} on success or when absent.
    */
+  private static @Nullable String applyQuestionMetadata(FieldSchemaArtifactBuilder<?> builder, Map<String, Object> args)
+  {
+    if (args.containsKey("preferred_label") && args.get("preferred_label") != null) {
+      Object raw = args.get("preferred_label");
+      if (!(raw instanceof String s))
+        return "preferred_label must be a string (got " + ArtifactExchange.jsonType(raw) + ")";
+      if (!s.isBlank()) builder.withPreferredLabel(s.trim());
+    }
+    if (args.containsKey("alternate_labels") && args.get("alternate_labels") != null) {
+      try {
+        List<String> alts = SetFieldMetadataTool.parseStringList(args.get("alternate_labels"), "alternate_labels");
+        if (!alts.isEmpty()) builder.withAlternateLabels(alts);
+      } catch (IllegalArgumentException e) {
+        return e.getMessage();
+      }
+    }
+    if (args.containsKey("language") && args.get("language") != null) {
+      Object raw = args.get("language");
+      if (!(raw instanceof String s))
+        return "language must be a string (got " + ArtifactExchange.jsonType(raw) + ")";
+      if (!s.isBlank()) builder.withLanguage(s.trim());
+    }
+    return null;
+  }
+
   private static @Nullable String applyOptions(FieldSchemaArtifactBuilder<?> builder, Map<String, Object> args)
   {
     Object raw = args.get("options");

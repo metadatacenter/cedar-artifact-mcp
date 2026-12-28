@@ -22,7 +22,7 @@ final class ArtifactKinds
 
   enum Kind
   {
-    TEMPLATE, ELEMENT, FIELD, INSTANCE
+    TEMPLATE, ELEMENT, FIELD, VALUE_CONSTRAINT, INSTANCE
   }
 
   /**
@@ -41,6 +41,8 @@ final class ArtifactKinds
       if (ModelNodeNames.FIELD_SCHEMA_ARTIFACT_TYPE_IRI.equals(typeIri)
           || ModelNodeNames.STATIC_FIELD_SCHEMA_ARTIFACT_TYPE_IRI.equals(typeIri))
         return Kind.FIELD;
+      if (ModelNodeNames.VALUE_CONSTRAINT_SCHEMA_ARTIFACT_TYPE_IRI.equals(typeIri))
+        return Kind.VALUE_CONSTRAINT;
     }
     // No schema-artifact @type: an isBasedOn marks a template instance.
     if (node.hasNonNull(ModelNodeNames.SCHEMA_IS_BASED_ON))

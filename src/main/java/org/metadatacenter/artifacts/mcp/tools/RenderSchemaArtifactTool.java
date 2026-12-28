@@ -93,7 +93,7 @@ public final class RenderSchemaArtifactTool
         .build();
   }
 
-  private enum Kind { TEMPLATE, ELEMENT, FIELD }
+  private enum Kind { TEMPLATE, ELEMENT, FIELD, VALUE_CONSTRAINT }
 
   public static McpSchema.CallToolResult handler(
       McpSyncServerExchange exchange, McpSchema.CallToolRequest request)
@@ -141,8 +141,7 @@ public final class RenderSchemaArtifactTool
     switch (type) {
       case "template" -> kind = Kind.TEMPLATE;
       case "element" -> kind = Kind.ELEMENT;
-      case "value-constraint" ->
-          { return error("standalone value-constraint artifacts are not supported by render_schema_artifact yet"); }
+      case "value-constraint" -> kind = Kind.VALUE_CONSTRAINT;
       case "instance", "element-instance" ->
           { return error("this is an instance, not a schema artifact — use "
               + "render_instance_artifact to render it"); }
@@ -167,6 +166,8 @@ public final class RenderSchemaArtifactTool
           FieldSchemaArtifact f = ArtifactExchange.readFieldSchemaYaml(yamlMap);
           yield RENDERER.renderFieldSchemaArtifact(f);
         }
+        case VALUE_CONSTRAINT ->
+            ArtifactExchange.renderValueConstraintJson(ArtifactExchange.readValueConstraintYaml(yamlMap));
       };
     } catch (ArtifactParseException e) {
       return error("CEDAR YAML rejected by reader: " + e.getMessage());
@@ -209,9 +210,6 @@ public final class RenderSchemaArtifactTool
       return error("schema_artifact could not be parsed as a CEDAR schema artifact (JSON): "
           + e.getMessage());
     }
-
-    if ("https://schema.metadatacenter.org/core/ValueConstraint".equals(node.path("@type").asText()))
-      return error("standalone value-constraint artifacts are not supported by render_schema_artifact yet");
 
     ArtifactKinds.Kind kind = ArtifactKinds.detect(node);
     if (kind == ArtifactKinds.Kind.INSTANCE || kind == null)

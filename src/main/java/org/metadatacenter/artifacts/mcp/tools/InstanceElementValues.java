@@ -47,6 +47,7 @@ final class InstanceElementValues
     // what keeps the entry recognizable as an element at the serialization boundaries (the
     // JSON form derives its @context from the children) and immediately addressable by the
     // set_*_field_value walkers.
+    PropertyIris.requireNoContextConflicts(leafSchema, entry);
     ElementInstanceArtifact inflated = InstanceInflater.inflateElement(leafSchema, entry);
     return setOnTemplate(instance, segments, inflated);
   }

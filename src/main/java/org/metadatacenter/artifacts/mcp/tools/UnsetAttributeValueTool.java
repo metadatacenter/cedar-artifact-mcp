@@ -70,6 +70,7 @@ public final class UnsetAttributeValueTool
         group -> {
           group.remove(attributeName);
           return group;
-        });
+        },
+        new InstanceAttributeValues.ContextChange(attributeName, null, true));
   }
 }

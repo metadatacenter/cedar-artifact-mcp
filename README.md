@@ -834,11 +834,27 @@ from a client. No library interaction.
 |---|---|
 | `{ "message": "hello" }` | `"pong: hello"` |
 
+### Additional authoring tools
+
+- **`set_field_metadata(field, preferred_label?, alternate_labels?, language?)`** — sets, updates,
+  or clears `skos:prefLabel`, `skos:altLabel`, and `language` on a standalone field (also accepted
+  directly by `create_field`).
+- **`set_template_header_footer(template, header?, footer?)`** — sets, updates, or clears template
+  `header` and `footer` text (also accepted directly by `create_template`).
+- **`add_term_exclusion(field, term_iri, source_iri, type?, source_acronym?)`** and
+  **`remove_term_exclusion(field, term_iri)`** — adds or removes per-term `DELETE` exclusions on a
+  controlled-term field while preserving any stored `MOVE` actions untouched.
+- **`create_value_constraint(name, datatype, ...)`** — creates a validated standalone CEDAR
+  `value-constraint` artifact (model 1.7.0) with optional datatype rules and SKOS labels.
+- **`bind_field_value_constraint(field, constraint_id, constraint_version, constraint?)`** — binds
+  a field to a published value-constraint revision, clearing inline rules while preserving field
+  wording and defaults; optionally checks compatibility and projects JSON when `constraint` is supplied.
+
 ## Requirements
 
 - Java 21 or newer
 - [Maven](https://maven.apache.org/) 3.9 or newer
-- `cedar-artifact-library` 3.0.9, resolved from the anonymous-read BMIR Nexus releases
+- `cedar-artifact-library` 3.0.13, resolved from the anonymous-read BMIR Nexus releases
   repository declared in `pom.xml`; no sibling checkout or local Maven install is required.
 
 ## Build

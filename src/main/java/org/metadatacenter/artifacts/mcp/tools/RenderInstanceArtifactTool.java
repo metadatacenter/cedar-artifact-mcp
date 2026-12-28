@@ -151,35 +151,36 @@ public final class RenderInstanceArtifactTool
 
     boolean inputIsJson = instanceText.stripLeading().startsWith("{");
 
-    org.metadatacenter.artifacts.model.core.Artifact instance;
-    try {
-      if (isElement) {
-        ElementInstanceArtifact el = readElementInstance(instanceText, inputIsJson);
-        if (templateText != null) {
-          ElementSchemaArtifact element = ArtifactExchange.readElement(templateText);
-          el = InstanceInflater.inflateElement(element, el);
-        }
-        instance = el;
-      } else {
-        TemplateInstanceArtifact ti = readTemplateInstance(instanceText, inputIsJson);
-        if (templateText != null) {
-          TemplateSchemaArtifact template = ArtifactExchange.readTemplate(templateText);
-          ti = InstanceInflater.inflate(template, ti);
-        }
-        instance = ti;
-      }
-    } catch (ArtifactParseException e) {
-      return error("CEDAR YAML rejected by reader: " + e.getMessage());
-    } catch (RuntimeException e) {
-      if (templateText != null)
-        return error("template_artifact supplied but the instance could not be inflated against it "
-            + "(is it the right template/element?): " + e.getMessage());
-      return error("could not read the input as a CEDAR instance — if this is a standalone "
-          + "template, element, or field (a schema artifact, not an instance), use "
-          + "render_schema_artifact instead. Reader said: " + e.getMessage());
-    }
-
     if (asYaml) {
+      org.metadatacenter.artifacts.model.core.Artifact instance;
+      try {
+        if (isElement) {
+          ElementInstanceArtifact el = readElementInstance(instanceText, inputIsJson);
+          if (templateText != null) {
+            ElementSchemaArtifact element = ArtifactExchange.readElement(templateText);
+            PropertyIris.requireNoContextConflicts(element, el);
+            el = InstanceInflater.inflateElement(element, el);
+          }
+          instance = el;
+        } else {
+          TemplateInstanceArtifact ti = readTemplateInstance(instanceText, inputIsJson);
+          if (templateText != null) {
+            TemplateSchemaArtifact template = ArtifactExchange.readTemplate(templateText);
+            PropertyIris.requireNoContextConflicts(template, ti);
+            ti = InstanceInflater.inflate(template, ti);
+          }
+          instance = ti;
+        }
+      } catch (ArtifactParseException e) {
+        return error("CEDAR YAML rejected by reader: " + e.getMessage());
+      } catch (RuntimeException e) {
+        if (templateText != null)
+          return error("template_artifact supplied but the instance could not be inflated against it "
+              + "(is it the right template/element?): " + e.getMessage());
+        return error("could not read the input as a CEDAR instance — if this is a standalone "
+            + "template, element, or field (a schema artifact, not an instance), use "
+            + "render_schema_artifact instead. Reader said: " + e.getMessage());
+      }
       String yaml;
       try {
         yaml = ArtifactExchange.toYaml(instance, compact);
@@ -191,9 +192,37 @@ public final class RenderInstanceArtifactTool
       return success(yaml);
     }
 
-    ObjectNode rendered = isElement
-        ? RENDERER.renderElementInstanceArtifact((ElementInstanceArtifact) instance)
-        : RENDERER.renderTemplateInstanceArtifact((TemplateInstanceArtifact) instance);
+    ObjectNode rendered;
+    try {
+      if (isElement) {
+        ElementInstanceArtifact el = readElementInstance(instanceText, inputIsJson);
+        if (templateText != null) {
+          ElementSchemaArtifact element = ArtifactExchange.readElement(templateText);
+          PropertyIris.requireNoContextConflicts(element, el);
+          rendered = RENDERER.renderElementInstanceArtifact(element, el);
+        } else {
+          rendered = RENDERER.renderElementInstanceArtifact(el);
+        }
+      } else {
+        TemplateInstanceArtifact ti = readTemplateInstance(instanceText, inputIsJson);
+        if (templateText != null) {
+          TemplateSchemaArtifact template = ArtifactExchange.readTemplate(templateText);
+          PropertyIris.requireNoContextConflicts(template, ti);
+          rendered = RENDERER.renderTemplateInstanceArtifact(template, ti);
+        } else {
+          rendered = RENDERER.renderTemplateInstanceArtifact(ti);
+        }
+      }
+    } catch (ArtifactParseException e) {
+      return error("CEDAR YAML rejected by reader: " + e.getMessage());
+    } catch (RuntimeException e) {
+      if (templateText != null)
+        return error("template_artifact supplied but the instance could not be inflated against it "
+            + "(is it the right template/element?): " + e.getMessage());
+      return error("could not read the input as a CEDAR instance — if this is a standalone "
+          + "template, element, or field (a schema artifact, not an instance), use "
+          + "render_schema_artifact instead. Reader said: " + e.getMessage());
+    }
     String json;
     try {
       json = JACKSON2.writerWithDefaultPrettyPrinter().writeValueAsString(rendered);

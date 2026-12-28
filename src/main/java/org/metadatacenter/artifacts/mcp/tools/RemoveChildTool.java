@@ -103,7 +103,7 @@ public final class RemoveChildTool
           } else {
             throw new IllegalArgumentException("template has no child '" + key + "'");
           }
-          yield RENDERER.renderTemplateSchemaArtifact(updated);
+          yield RENDERER.renderTemplateSchemaArtifact(PropertyIris.ensureOnTemplate(updated));
         }
         case ELEMENT -> {
           ElementSchemaArtifact parent = READER.readElementSchemaArtifact(parentObject);
@@ -115,7 +115,7 @@ public final class RemoveChildTool
           } else {
             throw new IllegalArgumentException("element has no child '" + key + "'");
           }
-          yield RENDERER.renderElementSchemaArtifact(updated);
+          yield RENDERER.renderElementSchemaArtifact(PropertyIris.ensureOnElement(updated));
         }
       };
     } catch (IllegalArgumentException e) {

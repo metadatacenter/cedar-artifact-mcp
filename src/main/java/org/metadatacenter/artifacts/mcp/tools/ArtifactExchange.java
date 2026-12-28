@@ -10,12 +10,15 @@ import org.metadatacenter.artifacts.model.core.ElementInstanceArtifact;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateInstanceArtifact;
-import org.metadatacenter.artifacts.model.tools.InstanceInflater;
 import org.metadatacenter.artifacts.model.core.TemplateSchemaArtifact;
 import org.metadatacenter.artifacts.model.reader.ArtifactSourceParser;
 import org.metadatacenter.artifacts.model.reader.JsonArtifactReader;
+import org.metadatacenter.artifacts.model.reader.JsonValueConstraintReader;
 import org.metadatacenter.artifacts.model.reader.YamlArtifactReader;
+import org.metadatacenter.artifacts.model.reader.YamlValueConstraintReader;
 import org.metadatacenter.artifacts.model.renderer.JsonArtifactRenderer;
+import org.metadatacenter.artifacts.model.renderer.JsonValueConstraintRenderer;
+import org.metadatacenter.artifacts.model.valueconstraint.ValueConstraintArtifact;
 import org.metadatacenter.artifacts.model.tools.YamlSerializer;
 import org.metadatacenter.model.validation.CedarValidator;
 import org.metadatacenter.model.validation.ModelValidator;
@@ -56,13 +59,17 @@ import java.util.Map;
 final class ArtifactExchange
 {
   private static final JsonArtifactRenderer JSON_RENDERER = new JsonArtifactRenderer();
+  private static final JsonValueConstraintRenderer VC_JSON_RENDERER = new JsonValueConstraintRenderer();
   private static final ModelValidator VALIDATOR = new CedarValidator();
   private static final ObjectMapper JACKSON2 = new ObjectMapper();
   private static final boolean SUPPORTS_BOOLEAN =
       org.metadatacenter.artifacts.model.yaml.YamlConstants.FIELD_TYPES.contains("boolean-field");
   private static final JsonArtifactReader JSON_READER = new JsonArtifactReader();
+  private static final JsonValueConstraintReader VC_JSON_READER = new JsonValueConstraintReader();
   private static final YamlArtifactReader COMPACT_YAML_READER = new YamlArtifactReader(true);
   private static final YamlArtifactReader EXPANDED_YAML_READER = new YamlArtifactReader(false);
+  private static final YamlValueConstraintReader COMPACT_VC_YAML_READER = new YamlValueConstraintReader(true);
+  private static final YamlValueConstraintReader EXPANDED_VC_YAML_READER = new YamlValueConstraintReader(false);
 
   /**
    * The most characters an artifact supplied as JSON may have. The largest artifact in production is
@@ -101,6 +108,51 @@ final class ArtifactExchange
   static FieldSchemaArtifact readFieldSchemaYaml(LinkedHashMap<String, Object> map)
   {
     return readerFor(map).readFieldSchemaArtifact(map);
+  }
+
+  static ValueConstraintArtifact readValueConstraintYaml(LinkedHashMap<String, Object> map, boolean compact)
+  {
+    return (compact ? COMPACT_VC_YAML_READER : EXPANDED_VC_YAML_READER).readValueConstraintArtifact(map);
+  }
+
+  static ValueConstraintArtifact readValueConstraintYaml(LinkedHashMap<String, Object> map)
+  {
+    return readValueConstraintYaml(map, !map.containsKey("modelVersion"));
+  }
+
+  static ValueConstraintArtifact readValueConstraint(String text)
+  {
+    return looksLikeJson(text)
+        ? VC_JSON_READER.readValueConstraintArtifact(asObjectNode(text))
+        : readValueConstraintYaml(parseYamlMap(text));
+  }
+
+  static ObjectNode renderValueConstraintJson(ValueConstraintArtifact artifact)
+  {
+    return VC_JSON_RENDERER.renderValueConstraintArtifact(artifact);
+  }
+
+  static boolean hasUnresolvedBinding(FieldSchemaArtifact field)
+  {
+    return field.valueConstraintBinding().map(b -> !b.isResolved()).orElse(false);
+  }
+
+  static boolean hasUnresolvedBinding(ElementSchemaArtifact element)
+  {
+    for (FieldSchemaArtifact f : element.fieldSchemas().values())
+      if (hasUnresolvedBinding(f)) return true;
+    for (ElementSchemaArtifact child : element.elementSchemas().values())
+      if (hasUnresolvedBinding(child)) return true;
+    return false;
+  }
+
+  static boolean hasUnresolvedBinding(TemplateSchemaArtifact template)
+  {
+    for (FieldSchemaArtifact f : template.fieldSchemas().values())
+      if (hasUnresolvedBinding(f)) return true;
+    for (ElementSchemaArtifact child : template.elementSchemas().values())
+      if (hasUnresolvedBinding(child)) return true;
+    return false;
   }
 
   /**
@@ -516,6 +568,7 @@ final class ArtifactExchange
     return switch (type) {
       case "template" -> JSON_RENDERER.renderTemplateSchemaArtifact(readTemplateSchemaYaml(map));
       case "element" -> JSON_RENDERER.renderElementSchemaArtifact(readElementSchemaYaml(map));
+      case "value-constraint" -> VC_JSON_RENDERER.renderValueConstraintArtifact(readValueConstraintYaml(map));
       case "instance" -> JSON_RENDERER.renderTemplateInstanceArtifact(readTemplateInstanceYaml(map));
       case "element-instance" -> JSON_RENDERER.renderElementInstanceArtifact(readElementInstanceYaml(map));
       // Every other top-level type discriminator is a field kind (text-field, numeric-field,
@@ -539,6 +592,7 @@ final class ArtifactExchange
       case TEMPLATE -> JSON_READER.readTemplateSchemaArtifact(node);
       case ELEMENT -> JSON_READER.readElementSchemaArtifact(node);
       case FIELD -> JSON_READER.readFieldSchemaArtifact(node);
+      case VALUE_CONSTRAINT -> VC_JSON_READER.readValueConstraintArtifact(node);
       case INSTANCE -> JSON_READER.readTemplateInstanceArtifact(node);
     };
     return toYaml(artifact, isCompact);
@@ -587,6 +641,7 @@ final class ArtifactExchange
           case TEMPLATE -> "template";
           case ELEMENT -> "element";
           case FIELD -> "field";
+          case VALUE_CONSTRAINT -> "value constraint";
           case INSTANCE -> "template instance";
         };
       return isElementInstance(text) ? "element instance" : "artifact";
@@ -627,6 +682,15 @@ final class ArtifactExchange
     }
   }
 
+  static @Nullable String validateValueConstraint(ValueConstraintArtifact artifact)
+  {
+    try {
+      return report(VALIDATOR.validateValueConstraint(VC_JSON_RENDERER.renderValueConstraintArtifact(artifact)));
+    } catch (Exception e) {
+      return "CedarValidator threw while validating value constraint: " + e.getMessage();
+    }
+  }
+
   /**
    * Returns {@code null} when the instance validates against its template, otherwise a formatted
    * error string. The instance is inflated against the template first, as validate_instance_artifact
@@ -635,7 +699,7 @@ final class ArtifactExchange
   static @Nullable String validateInstance(TemplateInstanceArtifact instance, TemplateSchemaArtifact template)
   {
     try {
-      ObjectNode inflated = JSON_RENDERER.renderTemplateInstanceArtifact(InstanceInflater.inflate(template, instance));
+      ObjectNode inflated = JSON_RENDERER.renderTemplateInstanceArtifact(template, instance);
       return report(VALIDATOR.validateTemplateInstance(inflated, JSON_RENDERER.renderTemplateSchemaArtifact(template)));
     } catch (Exception e) {
       return "CedarValidator threw while validating instance: " + e.getMessage();

@@ -255,13 +255,24 @@ required wherever JSON is produced. That is the deliberate trade for instances t
 
 `InstanceInflater` belongs to `cedar-artifact-library`, because the all-fields-present JSON rule
 is a CEDAR model decision rather than this server's. The decision is disliked but retained until
-the next model iteration. The library's `JsonArtifactRenderer` also has overloads that take the
-schema and complete the instance before rendering it, `renderTemplateInstanceArtifact(template,
-instance)` and `renderElementInstanceArtifact(element, instance)`. `validate_instance_artifact` and
-`render_instance_artifact` move onto them once this server's library pin reaches the release that
-carries them, a move the
-[MCP servers roadmap](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-ROADMAP.md)
-tracks.
+the next model iteration. The library's `JsonArtifactRenderer` provides schema-taking overloads
+`renderTemplateInstanceArtifact(template, instance)` and
+`renderElementInstanceArtifact(element, instance)` that complete the instance against its schema
+and carry every template child's property IRI into the rendered `@context`. Both
+`validate_instance_artifact` and `render_instance_artifact` (JSON path) use those overloads
+directly.
+
+## Child property IRIs
+
+Every ordinary field or element child authored into a template or element carries an absolute
+property IRI (`propertyIri` in YAML, `@context.<key>` in JSON-LD). Authoring tools (`add_field`,
+`add_element`, `replace_field`, `replace_element`, and schema editing tools) preserve explicit
+vocabulary IRIs and existing child IRIs, and assign a unique
+`https://schema.metadatacenter.org/properties/<UUID>` IRI automatically whenever an ordinary child
+has none. Static fields never carry a property IRI, and attribute-value groups need no fixed
+property IRI (while retaining explicit ones and per-attribute `@context` mappings in instances).
+Read, render, and validation tools never mint identities; instance authoring and rendering stop on
+conflicting `@context` property IRIs rather than silently overwriting them.
 
 ## Adding a new tool
 

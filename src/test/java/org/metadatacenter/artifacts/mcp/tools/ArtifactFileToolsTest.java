@@ -215,7 +215,7 @@ final class ArtifactFileToolsTest
     assertTrue(errorText(result).contains("compact applies only to YAML"), errorText(result));
   }
 
-  @Test void render_schema_artifact_refuses_standalone_value_constraint_yaml_and_json()
+  @Test void render_schema_artifact_renders_standalone_value_constraint_yaml_and_json()
   {
     String yaml = """
         type: value-constraint
@@ -225,20 +225,19 @@ final class ArtifactFileToolsTest
         """;
     McpSchema.CallToolResult yamlResult = RenderSchemaArtifactTool.handler(null, ToolCalls.request(
         "render_schema_artifact", Map.of("schema_artifact", yaml)));
-    assertTrue(yamlResult.isError(), textOf(yamlResult));
-    assertTrue(errorText(yamlResult).contains("value-constraint"), errorText(yamlResult));
+    assertFalse(yamlResult.isError(), errorText(yamlResult));
+    assertTrue(textOf(yamlResult).contains("type: value-constraint"), textOf(yamlResult));
+    assertTrue(textOf(yamlResult).contains("minLength: 4"), textOf(yamlResult));
 
-    String json = """
-        {
-          "@type": "https://schema.metadatacenter.org/core/ValueConstraint",
-          "schema:name": "Specimen code",
-          "_valueConstraints": { "datatype": "xsd:string", "minLength": 4 }
-        }
-        """;
     McpSchema.CallToolResult jsonResult = RenderSchemaArtifactTool.handler(null, ToolCalls.request(
-        "render_schema_artifact", Map.of("schema_artifact", json, "format", "json")));
-    assertTrue(jsonResult.isError(), textOf(jsonResult));
-    assertTrue(errorText(jsonResult).contains("value-constraint"), errorText(jsonResult));
+        "render_schema_artifact", Map.of("schema_artifact", yaml, "format", "json")));
+    assertFalse(jsonResult.isError(), errorText(jsonResult));
+    assertTrue(textOf(jsonResult).contains("https://schema.metadatacenter.org/core/ValueConstraint"), textOf(jsonResult));
+
+    McpSchema.CallToolResult roundTrip = RenderSchemaArtifactTool.handler(null, ToolCalls.request(
+        "render_schema_artifact", Map.of("schema_artifact", textOf(jsonResult), "format", "yaml", "compact", false)));
+    assertFalse(roundTrip.isError(), errorText(roundTrip));
+    assertTrue(textOf(roundTrip).contains("modelVersion: 1.7.0"), textOf(roundTrip));
   }
 
   // helpers

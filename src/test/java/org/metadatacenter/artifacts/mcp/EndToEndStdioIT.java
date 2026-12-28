@@ -161,6 +161,18 @@ final class EndToEndStdioIT
           "set_attribute_value tool should be listed; got " + toolNames);
       assertTrue(toolNames.contains("unset_attribute_value"),
           "unset_attribute_value tool should be listed; got " + toolNames);
+      assertTrue(toolNames.contains("set_field_metadata"),
+          "set_field_metadata tool should be listed; got " + toolNames);
+      assertTrue(toolNames.contains("set_template_header_footer"),
+          "set_template_header_footer tool should be listed; got " + toolNames);
+      assertTrue(toolNames.contains("add_term_exclusion"),
+          "add_term_exclusion tool should be listed; got " + toolNames);
+      assertTrue(toolNames.contains("remove_term_exclusion"),
+          "remove_term_exclusion tool should be listed; got " + toolNames);
+      assertTrue(toolNames.contains("create_value_constraint"),
+          "create_value_constraint tool should be listed; got " + toolNames);
+      assertTrue(toolNames.contains("bind_field_value_constraint"),
+          "bind_field_value_constraint tool should be listed; got " + toolNames);
 
       // 4. tools/call create_template -----------------------------------------------
       // The exchange form is expanded, so the supplied version survives into the returned YAML.
@@ -773,7 +785,7 @@ final class EndToEndStdioIT
 
       java.util.Set<String> names = new java.util.TreeSet<>();
       tools.forEach(tool -> names.add(tool.path("name").asText()));
-      assertEquals(35, names.size(), names.toString());
+      assertEquals(41, names.size(), names.toString());
 
       List<String> problems = new ArrayList<>();
       for (JsonNode tool : tools) {
@@ -795,6 +807,140 @@ final class EndToEndStdioIT
             problems.add(name + " names " + named.group() + ", which is no tool");
       }
       assertEquals(List.of(), problems);
+    } finally {
+      shutdown(server, stderr);
+    }
+  }
+
+
+  @Test void server_authors_property_iris_metadata_and_value_constraints_over_stdio() throws Exception
+  {
+    Path jar = locateShadedJar();
+    Process server = new ProcessBuilder("java", "-jar", jar.toString())
+        .redirectErrorStream(false).start();
+    StringBuilder stderr = drainStderr(server);
+    BufferedReader stdout = new BufferedReader(
+        new InputStreamReader(server.getInputStream(), StandardCharsets.UTF_8));
+
+    try (Writer stdin = new OutputStreamWriter(server.getOutputStream(), StandardCharsets.UTF_8)) {
+      send(stdin, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+          + "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
+          + "\"clientInfo\":{\"name\":\"e2e\",\"version\":\"0\"}}}");
+      readResponse(stdout, stderr);
+      send(stdin, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+
+      // 1. Create template with header & footer
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 2, "method", "tools/call",
+          "params", java.util.Map.of("name", "create_template", "arguments", java.util.Map.of(
+              "name", "Clinical Study",
+              "description", "Stdio authoring workflow",
+              "header", "Welcome header",
+              "footer", "Closing footer")))));
+      JsonNode rTpl = readResponse(stdout, stderr);
+      assertFalse(rTpl.path("result").path("isError").asBoolean(true), rTpl.toString());
+      String tpl = rTpl.path("result").path("content").get(0).path("text").asText();
+      assertTrue(tpl.contains("header: \"Welcome header\""), tpl);
+      assertTrue(tpl.contains("footer: \"Closing footer\""), tpl);
+
+      // 2. Create field with prefLabel, altLabels, language
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 3, "method", "tools/call",
+          "params", java.util.Map.of("name", "create_field", "arguments", java.util.Map.of(
+              "type", "text-field",
+              "name", "Study Title",
+              "description", "Title of study",
+              "preferred_label", "What is the study title?",
+              "alternate_labels", List.of("Title", "Protocol Title"),
+              "language", "en")))));
+      JsonNode rField1 = readResponse(stdout, stderr);
+      assertFalse(rField1.path("result").path("isError").asBoolean(true), rField1.toString());
+      String field1 = rField1.path("result").path("content").get(0).path("text").asText();
+
+      // 3. Add field1 with explicit vocabulary property_iri
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 4, "method", "tools/call",
+          "params", java.util.Map.of("name", "add_field", "arguments", java.util.Map.of(
+              "parent", tpl, "child", field1, "key", "study_title",
+              "property_iri", "http://purl.org/dc/terms/title")))));
+      JsonNode rAdd1 = readResponse(stdout, stderr);
+      assertFalse(rAdd1.path("result").path("isError").asBoolean(true), rAdd1.toString());
+      tpl = rAdd1.path("result").path("content").get(0).path("text").asText();
+
+      // 4. Add a second ordinary field without property_iri -> auto-minted UUID IRI
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 5, "method", "tools/call",
+          "params", java.util.Map.of("name", "create_field", "arguments", java.util.Map.of(
+              "type", "text-field", "name", "Notes", "description", "Study notes")))));
+      String field2 = readResponse(stdout, stderr).path("result").path("content").get(0).path("text").asText();
+
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 6, "method", "tools/call",
+          "params", java.util.Map.of("name", "add_field", "arguments", java.util.Map.of(
+              "parent", tpl, "child", field2, "key", "notes")))));
+      JsonNode rAdd2 = readResponse(stdout, stderr);
+      assertFalse(rAdd2.path("result").path("isError").asBoolean(true), rAdd2.toString());
+      tpl = rAdd2.path("result").path("content").get(0).path("text").asText();
+      assertTrue(tpl.contains("https://schema.metadatacenter.org/properties/"), tpl);
+
+      // 5. Create template instance, set values, render JSON & validate
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 7, "method", "tools/call",
+          "params", java.util.Map.of("name", "create_template_instance", "arguments", java.util.Map.of(
+              "template", tpl,
+              "isBasedOn", "https://repo.metadatacenter.org/templates/11111111-1111-1111-1111-111111111111",
+              "name", "Study 1")))));
+      String inst = readResponse(stdout, stderr).path("result").path("content").get(0).path("text").asText();
+
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 8, "method", "tools/call",
+          "params", java.util.Map.of("name", "set_literal_field_value", "arguments", java.util.Map.of(
+              "instance", inst, "template", tpl, "field_path", "study_title", "value", "Phase III Trial")))));
+      inst = readResponse(stdout, stderr).path("result").path("content").get(0).path("text").asText();
+
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 9, "method", "tools/call",
+          "params", java.util.Map.of("name", "render_instance_artifact", "arguments", java.util.Map.of(
+              "instance_artifact", inst, "template_artifact", tpl, "format", "json")))));
+      JsonNode rJson = readResponse(stdout, stderr);
+      assertFalse(rJson.path("result").path("isError").asBoolean(true), rJson.toString());
+      JsonNode instJson = jackson.readTree(rJson.path("result").path("content").get(0).path("text").asText());
+      assertEquals("http://purl.org/dc/terms/title", instJson.path("@context").path("study_title").asText());
+      assertTrue(instJson.path("@context").path("notes").asText()
+          .startsWith("https://schema.metadatacenter.org/properties/"));
+
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 10, "method", "tools/call",
+          "params", java.util.Map.of("name", "validate_instance_artifact", "arguments", java.util.Map.of(
+              "instance_artifact", inst, "schema_artifact", tpl)))));
+      JsonNode rVal = readResponse(stdout, stderr);
+      assertFalse(rVal.path("result").path("isError").asBoolean(true), rVal.toString());
+
+      // 6. Create standalone value constraint and bind it to a field
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 11, "method", "tools/call",
+          "params", java.util.Map.of("name", "create_value_constraint", "arguments", java.util.Map.of(
+              "name", "Short code",
+              "description", "Alphanumeric code",
+              "datatype", "xsd:string",
+              "min_length", 2,
+              "max_length", 12,
+              "status", "published",
+              "version", "1.0.0",
+              "id", "https://repo.metadatacenter.org/value-constraints/22222222-2222-2222-2222-222222222222")))));
+      JsonNode rVc = readResponse(stdout, stderr);
+      assertFalse(rVc.path("result").path("isError").asBoolean(true), rVc.toString());
+      String vc = rVc.path("result").path("content").get(0).path("text").asText();
+
+      send(stdin, jackson.writeValueAsString(java.util.Map.of(
+          "jsonrpc", "2.0", "id", 12, "method", "tools/call",
+          "params", java.util.Map.of("name", "bind_field_value_constraint", "arguments", java.util.Map.of(
+              "field", field2,
+              "constraint_id", "https://repo.metadatacenter.org/value-constraints/22222222-2222-2222-2222-222222222222",
+              "constraint_version", "1.0.0",
+              "constraint", vc)))));
+      JsonNode rBind = readResponse(stdout, stderr);
+      assertFalse(rBind.path("result").path("isError").asBoolean(true), rBind.toString());
     } finally {
       shutdown(server, stderr);
     }

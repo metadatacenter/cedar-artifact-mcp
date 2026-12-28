@@ -152,6 +152,7 @@ public final class SetLiteralFieldValueTool
     // A YAML instance is sparse — unset fields are omitted. Inflate it against the template so
     // the target slot exists (and the instance is structurally complete) before setting a value.
     try {
+      PropertyIris.requireNoContextConflicts(template, instance);
       instance = InstanceInflater.inflate(template, instance);
     } catch (RuntimeException e) {
       return error("instance does not match template (could not inflate): " + e.getMessage());

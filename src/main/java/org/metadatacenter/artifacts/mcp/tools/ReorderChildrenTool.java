@@ -111,12 +111,14 @@ public final class ReorderChildrenTool
     try {
       switch (parentKind) {
         case TEMPLATE -> {
-          TemplateSchemaArtifact parent = READER.readTemplateSchemaArtifact(parentObject);
+          TemplateSchemaArtifact parent = PropertyIris.ensureOnTemplate(
+              READER.readTemplateSchemaArtifact(parentObject));
           currentOrder = parent.templateUi().order();
           rendered = RENDERER.renderTemplateSchemaArtifact(parent);
         }
         case ELEMENT -> {
-          ElementSchemaArtifact parent = READER.readElementSchemaArtifact(parentObject);
+          ElementSchemaArtifact parent = PropertyIris.ensureOnElement(
+              READER.readElementSchemaArtifact(parentObject));
           currentOrder = parent.elementUi().order();
           rendered = RENDERER.renderElementSchemaArtifact(parent);
         }

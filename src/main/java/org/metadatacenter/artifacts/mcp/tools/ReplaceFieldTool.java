@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ElementSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.FieldSchemaArtifactBuilder;
+import org.metadatacenter.artifacts.model.core.ParentSchemaArtifact;
 import org.metadatacenter.artifacts.model.core.TemplateSchemaArtifact;
 import org.metadatacenter.artifacts.model.reader.ArtifactParseException;
 import org.metadatacenter.artifacts.model.reader.JsonArtifactReader;
@@ -17,7 +18,6 @@ import org.metadatacenter.model.validation.report.ErrorItem;
 import org.metadatacenter.model.validation.report.ValidationReport;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -105,11 +105,12 @@ public final class ReplaceFieldTool
     properties.put("property_iri", Map.of(
         "type", "string",
         "description",
-        "IRI of the ontology property this field maps to in instances (the JSON-LD "
-            + "@context mapping for this key) — what makes instance values real linked "
-            + "data rather than plain JSON. Optional; when omitted, whatever the child "
-            + "already carries is preserved. Per-add-site, since the same reusable field "
-            + "may map to different properties in different parents."));
+        "Absolute IRI of the ontology property this field maps to in instances (the JSON-LD "
+            + "@context mapping for this key). Optional: explicit property_iri wins, else the "
+            + "replacement child's own property IRI, else the replaced slot's existing property "
+            + "IRI is retained; if none exists on an ordinary field, a unique "
+            + "https://schema.metadatacenter.org/properties/<UUID> IRI is assigned automatically. "
+            + "Static fields take no property_iri; attribute-value groups need no fixed mapping."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("parent", "child", "key"));
 
@@ -131,12 +132,12 @@ public final class ReplaceFieldTool
   {
     Map<String, Object> args = request.arguments() == null ? Map.of() : request.arguments();
 
-    String parentJsonText = stringArg(args, "parent");
-    if (parentJsonText == null || parentJsonText.isBlank())
+    String parentText = stringArg(args, "parent");
+    if (parentText == null || parentText.isBlank())
       return error("parent is required and must not be blank");
 
-    String childJsonText = stringArg(args, "child");
-    if (childJsonText == null || childJsonText.isBlank())
+    String childText = stringArg(args, "child");
+    if (childText == null || childText.isBlank())
       return error("child is required and must not be blank");
 
     String key = stringArg(args, "key");
@@ -190,124 +191,133 @@ public final class ReplaceFieldTool
     }
     URI propertyIri;
     try {
-      propertyIri = optionalUriArg(args, "property_iri");
+      propertyIri = PropertyIris.optionalAbsoluteIri(args, "property_iri");
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
-    }
-
-    ObjectNode parentObject;
-    try {
-      parentObject = ArtifactExchange.toObjectNode(parentJsonText);
-    } catch (RuntimeException e) {
-      return error("parent parse failed: " + e.getMessage());
-    }
-
-    ObjectNode childObject;
-    try {
-      childObject = ArtifactExchange.toObjectNode(childJsonText);
-    } catch (RuntimeException e) {
-      return error("child parse failed: " + e.getMessage());
     }
 
     ParentKinds.ParentKind parentKind;
+    TemplateSchemaArtifact templateParent = null;
+    ElementSchemaArtifact elementParent = null;
     try {
-      parentKind = ParentKinds.detect(parentObject);
+      if (ArtifactExchange.looksLikeJson(parentText)) {
+        ObjectNode parentObject = ArtifactExchange.toObjectNode(parentText);
+        parentKind = ParentKinds.detect(parentObject);
+        if (parentKind == ParentKinds.ParentKind.TEMPLATE)
+          templateParent = PropertyIris.ensureOnTemplate(READER.readTemplateSchemaArtifact(parentObject));
+        else
+          elementParent = PropertyIris.ensureOnElement(READER.readElementSchemaArtifact(parentObject));
+      } else {
+        LinkedHashMap<String, Object> parentMap = ArtifactExchange.parseYamlMap(parentText);
+        String type = parentMap.get("type") == null ? "" : String.valueOf(parentMap.get("type"));
+        if ("template".equals(type)) {
+          parentKind = ParentKinds.ParentKind.TEMPLATE;
+          templateParent = PropertyIris.ensureOnTemplate(ArtifactExchange.readTemplateSchemaYaml(parentMap));
+        } else if ("element".equals(type)) {
+          parentKind = ParentKinds.ParentKind.ELEMENT;
+          elementParent = PropertyIris.ensureOnElement(ArtifactExchange.readElementSchemaYaml(parentMap));
+        } else {
+          return error("parent must be a CEDAR template or element (got type '" + type + "')");
+        }
+      }
     } catch (IllegalArgumentException e) {
       return error(e.getMessage());
+    } catch (ArtifactParseException e) {
+      return error("parent rejected by reader: " + e.getMessage());
+    } catch (RuntimeException e) {
+      return error("parent parse failed: " + ArtifactExchange.reason(e));
     }
 
-    FieldSchemaArtifact child;
+    FieldSchemaArtifact parsedChild;
     try {
-      FieldSchemaArtifact parsed = READER.readFieldSchemaArtifact(childObject);
-      // Rebuild the child applying the per-add-site overrides (isMultiInstance plus
-      // its companion minItems/maxItems bounds), discarding whatever the child artifact
-      // carried for those. The same reusable field can be single- or multi-instance
-      // in different parents, with different bounds in each.
-      FieldSchemaArtifactBuilder<?> rebuild = FieldSchemaArtifactBuilder.builder(parsed)
-          .withIsMultiple(isMultiInstance);
-      if (minItems != null) rebuild.withMinItems(minItems);
-      if (maxItems != null) rebuild.withMaxItems(maxItems);
-      // Tri-state: only override when supplied, so replacing a field never silently strips
-      // the hidden setting the replacement child already carries. A standalone child carries
-      // no requirement, so an omitted isRequired leaves the copy optional.
-      if (isRequired != null) rebuild.withRequiredValue(isRequired);
-      if (isHidden != null) rebuild.withHidden(isHidden);
-      if (propertyIri != null) rebuild.withPropertyUri(propertyIri);
-      child = rebuild.build();
+      parsedChild = ArtifactExchange.readField(childText);
+      if (parsedChild.isStatic() && propertyIri != null)
+        return error("static fields hold no instance value and do not take property_iri");
     } catch (ArtifactParseException e) {
       return error("child rejected by reader (must be a CEDAR field): " + e.getMessage());
     } catch (RuntimeException e) {
       return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
-    String label = nameOverride == null || nameOverride.isBlank() ? child.name() : nameOverride;
+    String label = nameOverride == null || nameOverride.isBlank() ? parsedChild.name() : nameOverride;
     String descriptionLabel = descriptionOverride == null || descriptionOverride.isBlank()
-        ? child.description() : descriptionOverride;
-
-    ObjectNode rendered;
-    try {
-      rendered = switch (parentKind) {
-        case TEMPLATE -> {
-          TemplateSchemaArtifact parent = READER.readTemplateSchemaArtifact(parentObject);
-          int position = parent.templateUi().order().indexOf(key);
-          TemplateSchemaArtifact.Builder builder = TemplateSchemaArtifact.builder(parent);
-          if (parent.isField(key)) {
-            builder.withoutFieldSchema(key);
-          } else if (parent.isElement(key)) {
-            builder.withoutElementSchema(key);
-          } else {
-            throw new IllegalArgumentException("template has no child '" + key + "'");
-          }
-          TemplateSchemaArtifact updated = builder
-              .withFieldSchema(key, child, label, descriptionLabel)
-              .build();
-          ObjectNode node = RENDERER.renderTemplateSchemaArtifact(updated);
-          UiOrders.restorePosition(node, key, position);
-          yield node;
-        }
-        case ELEMENT -> {
-          ElementSchemaArtifact parent = READER.readElementSchemaArtifact(parentObject);
-          int position = parent.elementUi().order().indexOf(key);
-          ElementSchemaArtifact.Builder builder = ElementSchemaArtifact.builder(parent);
-          if (parent.isField(key)) {
-            builder.withoutFieldSchema(key);
-          } else if (parent.isElement(key)) {
-            builder.withoutElementSchema(key);
-          } else {
-            throw new IllegalArgumentException("element has no child '" + key + "'");
-          }
-          ElementSchemaArtifact updated = builder
-              .withFieldSchema(key, child, label, descriptionLabel)
-              .build();
-          ObjectNode node = RENDERER.renderElementSchemaArtifact(updated);
-          UiOrders.restorePosition(node, key, position);
-          yield node;
-        }
-      };
-    } catch (IllegalArgumentException e) {
-      return error(e.getMessage());
-    } catch (ArtifactParseException e) {
-      return error("parent JSON rejected by reader: " + e.getMessage());
-    } catch (RuntimeException e) {
-      return error("replace_field failed: " + ArtifactExchange.reason(e));
-    }
-
-    try {
-      ValidationReport report = switch (parentKind) {
-        case TEMPLATE -> VALIDATOR.validateTemplate(rendered);
-        case ELEMENT -> VALIDATOR.validateTemplateElement(rendered);
-      };
-      if (!"true".equals(report.getValidationStatus()))
-        return error("updated parent failed CedarValidator: " + formatErrors(report));
-    } catch (Exception e) {
-      return error("CedarValidator threw while validating updated parent: " + e.getMessage());
-    }
+        ? parsedChild.description() : descriptionOverride;
 
     String yaml;
     try {
-      yaml = ArtifactExchange.exchangeYaml(rendered);
-    } catch (RuntimeException e) {
-      return error("failed to render updated parent as YAML: " + e.getMessage());
+      if (parentKind == ParentKinds.ParentKind.TEMPLATE && templateParent != null) {
+        int position = templateParent.templateUi().order().indexOf(key);
+        URI previousSlotIri = inheritedSlotIri(templateParent, key, parsedChild);
+        FieldSchemaArtifact child = buildReplacementField(
+            parsedChild, isMultiInstance, minItems, maxItems, isRequired, isHidden,
+            propertyIri, previousSlotIri);
+        TemplateSchemaArtifact.Builder builder = TemplateSchemaArtifact.builder(templateParent);
+        if (templateParent.isField(key)) {
+          builder.withoutFieldSchema(key);
+        } else if (templateParent.isElement(key)) {
+          builder.withoutElementSchema(key);
+        } else {
+          throw new IllegalArgumentException("template has no child '" + key + "'");
+        }
+        TemplateSchemaArtifact updated = builder
+            .withFieldSchema(key, child, label, descriptionLabel)
+            .build();
+        if (!ArtifactExchange.hasUnresolvedBinding(updated)) {
+          ObjectNode rendered = RENDERER.renderTemplateSchemaArtifact(updated);
+          UiOrders.restorePosition(rendered, key, position);
+          ValidationReport report = VALIDATOR.validateTemplate(rendered);
+          if (!"true".equals(report.getValidationStatus()))
+            return error("updated parent failed CedarValidator: " + formatErrors(report));
+          yaml = ArtifactExchange.exchangeYaml(rendered);
+        } else {
+          LinkedHashMap<String, Object> yamlMap =
+              ArtifactExchange.parseYamlMap(ArtifactExchange.exchangeYaml(updated));
+          UiOrders.restoreYamlChildPosition(yamlMap, key, position);
+          TemplateSchemaArtifact reordered = ArtifactExchange.readTemplateSchemaYaml(yamlMap);
+          yaml = ArtifactExchange.exchangeYaml(reordered);
+          ArtifactExchange.readTemplate(yaml);
+        }
+      } else if (elementParent != null) {
+        int position = elementParent.elementUi().order().indexOf(key);
+        URI previousSlotIri = inheritedSlotIri(elementParent, key, parsedChild);
+        FieldSchemaArtifact child = buildReplacementField(
+            parsedChild, isMultiInstance, minItems, maxItems, isRequired, isHidden,
+            propertyIri, previousSlotIri);
+        ElementSchemaArtifact.Builder builder = ElementSchemaArtifact.builder(elementParent);
+        if (elementParent.isField(key)) {
+          builder.withoutFieldSchema(key);
+        } else if (elementParent.isElement(key)) {
+          builder.withoutElementSchema(key);
+        } else {
+          throw new IllegalArgumentException("element has no child '" + key + "'");
+        }
+        ElementSchemaArtifact updated = builder
+            .withFieldSchema(key, child, label, descriptionLabel)
+            .build();
+        if (!ArtifactExchange.hasUnresolvedBinding(updated)) {
+          ObjectNode rendered = RENDERER.renderElementSchemaArtifact(updated);
+          UiOrders.restorePosition(rendered, key, position);
+          ValidationReport report = VALIDATOR.validateTemplateElement(rendered);
+          if (!"true".equals(report.getValidationStatus()))
+            return error("updated parent failed CedarValidator: " + formatErrors(report));
+          yaml = ArtifactExchange.exchangeYaml(rendered);
+        } else {
+          LinkedHashMap<String, Object> yamlMap =
+              ArtifactExchange.parseYamlMap(ArtifactExchange.exchangeYaml(updated));
+          UiOrders.restoreYamlChildPosition(yamlMap, key, position);
+          ElementSchemaArtifact reordered = ArtifactExchange.readElementSchemaYaml(yamlMap);
+          yaml = ArtifactExchange.exchangeYaml(reordered);
+          ArtifactExchange.readElement(yaml);
+        }
+      } else {
+        throw new IllegalStateException("parent missing");
+      }
+    } catch (IllegalArgumentException e) {
+      return error(e.getMessage());
+    } catch (ArtifactParseException e) {
+      return error("parent rejected by reader: " + e.getMessage());
+    } catch (Exception e) {
+      return error("replace_field failed: " + ArtifactExchange.reason(e));
     }
 
     return McpSchema.CallToolResult.builder()
@@ -359,16 +369,31 @@ public final class ReplaceFieldTool
     };
   }
 
-  /** Read an optional URI argument; absent returns {@code null}, malformed fails cleanly. */
-  private static @Nullable URI optionalUriArg(Map<String, Object> args, String key)
+  private static @Nullable URI inheritedSlotIri(
+      ParentSchemaArtifact parent, String key, FieldSchemaArtifact replacement)
   {
-    Object raw = args.get(key);
-    if (raw == null || raw.toString().isBlank()) return null;
-    try {
-      return new URI(raw.toString());
-    } catch (URISyntaxException e) {
-      throw new IllegalArgumentException(key + " is not a valid URI: " + e.getMessage());
-    }
+    if (replacement.isStatic())
+      return null;
+    if (replacement.isAttributeValue() && !parent.isAttributeValueField(key))
+      return null;
+    return PropertyIris.existingChildPropertyIri(parent, key);
+  }
+
+  private static FieldSchemaArtifact buildReplacementField(
+      FieldSchemaArtifact parsedChild, boolean isMultiInstance,
+      @Nullable Integer minItems, @Nullable Integer maxItems,
+      @Nullable Boolean isRequired, @Nullable Boolean isHidden,
+      @Nullable URI explicitPropertyIri, @Nullable URI previousSlotIri)
+  {
+    FieldSchemaArtifactBuilder<?> builder = FieldSchemaArtifactBuilder.builder(parsedChild)
+        .withIsMultiple(isMultiInstance);
+    if (minItems != null) builder.withMinItems(minItems);
+    if (maxItems != null) builder.withMaxItems(maxItems);
+    if (isRequired != null) builder.withRequiredValue(isRequired);
+    if (isHidden != null) builder.withHidden(isHidden);
+    URI resolvedIri = PropertyIris.resolveFieldPropertyIri(parsedChild, explicitPropertyIri, previousSlotIri);
+    if (resolvedIri != null) builder.withPropertyUri(resolvedIri);
+    return builder.build();
   }
 
   private static McpSchema.CallToolResult error(@Nullable String message)

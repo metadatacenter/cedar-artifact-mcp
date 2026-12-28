@@ -51,4 +51,32 @@ final class UiOrders
     orderNode.remove(current);
     orderNode.insert(Math.min(originalIndex, orderNode.size()), TextNode.valueOf(key));
   }
+
+  /**
+   * Reorders the {@code children} list in an expanded YAML map so the entry with {@code key}
+   * sits at {@code originalIndex}. Used when a parent carries an unresolved value-constraint
+   * binding and therefore cannot be rendered through JSON to manipulate {@code _ui.order}.
+   */
+  static void restoreYamlChildPosition(
+      java.util.Map<String, Object> yamlMap, String key, int originalIndex)
+  {
+    if (originalIndex < 0)
+      return;
+    Object rawChildren = yamlMap.get("children");
+    if (!(rawChildren instanceof java.util.List<?> children) || children.isEmpty())
+      return;
+    java.util.List<Object> reordered = new java.util.ArrayList<>(children);
+    int current = -1;
+    for (int i = 0; i < reordered.size(); i++) {
+      if (reordered.get(i) instanceof java.util.Map<?, ?> entry && key.equals(entry.get("key"))) {
+        current = i;
+        break;
+      }
+    }
+    if (current < 0)
+      return;
+    Object moved = reordered.remove(current);
+    reordered.add(Math.min(originalIndex, reordered.size()), moved);
+    yamlMap.put("children", reordered);
+  }
 }

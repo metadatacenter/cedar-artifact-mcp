@@ -420,6 +420,33 @@ final class ToolArgumentRobustnessTest
           args.put("field", constrainedTermField);
           args.put("iri", "http://purl.obolibrary.org/obo/DOID_4");
         }
+        case "add_term_exclusion" -> {
+          args.put("field", constrainedTermField);
+          args.put("term_iri", "http://purl.obolibrary.org/obo/DOID_162");
+          args.put("source_acronym", "DOID");
+          args.put("source_iri", "https://data.bioontology.org/ontologies/DOID");
+        }
+        case "remove_term_exclusion" -> {
+          args.put("field", excludedTermField());
+          args.put("term_iri", "http://purl.obolibrary.org/obo/DOID_162");
+        }
+        case "set_field_metadata" -> {
+          args.put("field", textField);
+          args.put("preferred_label", "What is the name?");
+        }
+        case "set_template_header_footer" -> {
+          args.put("template", template);
+          args.put("header", "Study Header");
+        }
+        case "create_value_constraint" -> {
+          args.put("name", "Identifier");
+          args.put("datatype", "xsd:string");
+        }
+        case "bind_field_value_constraint" -> {
+          args.put("field", textField);
+          args.put("constraint_id", "https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000001");
+          args.put("constraint_version", "1.0.0");
+        }
         case "set_options" -> { args.put("field", radioField); args.put("options", List.of("Yes", "No")); }
         case "set_literal_default_value" -> { args.put("field", textField); args.put("value", "x"); }
         case "set_iri_default_value" -> {
@@ -470,6 +497,16 @@ final class ToolArgumentRobustnessTest
 
     private @org.jspecify.annotations.Nullable String templateWithTermField;
     private @org.jspecify.annotations.Nullable String instanceWithTermField;
+
+    private String excludedTermField()
+    {
+      McpSchema.CallToolResult res = call("add_term_exclusion", Map.of(
+          "field", constrainedTermField,
+          "term_iri", "http://purl.obolibrary.org/obo/DOID_162",
+          "source_acronym", "DOID",
+          "source_iri", "https://data.bioontology.org/ontologies/DOID"));
+      return text(res);
+    }
 
     private String templateWithTermField()
     {
