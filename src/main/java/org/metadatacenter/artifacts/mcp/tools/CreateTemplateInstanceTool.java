@@ -258,6 +258,11 @@ public final class CreateTemplateInstanceTool
         if (element.isMultiple()) {
           putMultiElement.accept(childKey, List.of());
         } else {
+          // An element has its own @context even while its fields are empty. It is already
+          // a populated answer, so its predicate must come from the schema.
+          if (element.propertyUri().isEmpty())
+            throw new IllegalArgumentException("element '" + childKey
+                + "' needs a property IRI in its parent schema before creating an instance");
           putSingleElement.accept(childKey, buildEmptyElement(element));
         }
       }

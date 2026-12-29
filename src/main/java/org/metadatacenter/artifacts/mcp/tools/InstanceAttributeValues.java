@@ -81,6 +81,8 @@ final class InstanceAttributeValues
       if (attr != null) {
         if (contextChange.propertyIri() != null) {
           builder.withJsonLdContextEntry(attr, contextChange.propertyIri());
+        } else if (!contextChange.removeMapping() && !instance.jsonLdContext().containsKey(attr)) {
+          builder.withJsonLdContextEntry(attr, PropertyIris.mint());
         } else if (contextChange.removeMapping()
             && before.containsKey(attr) && !group.containsKey(attr)
             && instance.jsonLdContext().containsKey(attr)) {
@@ -126,6 +128,8 @@ final class InstanceAttributeValues
       if (attr != null) {
         if (contextChange.propertyIri() != null) {
           builder.withJsonLdContextEntry(attr, contextChange.propertyIri());
+        } else if (!contextChange.removeMapping() && !element.jsonLdContext().containsKey(attr)) {
+          builder.withJsonLdContextEntry(attr, PropertyIris.mint());
         } else if (contextChange.removeMapping()
             && before.containsKey(attr) && !group.containsKey(attr)
             && element.jsonLdContext().containsKey(attr)) {

@@ -6,6 +6,8 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.reader.JsonArtifactReader;
 import org.metadatacenter.artifacts.model.renderer.JsonArtifactRenderer;
+import org.metadatacenter.model.ModelNodeNames;
+import org.metadatacenter.model.validation.AnnotationPolicy;
 import org.metadatacenter.model.validation.CedarValidator;
 import org.metadatacenter.model.validation.ModelValidator;
 import org.metadatacenter.model.validation.report.ErrorItem;
@@ -13,7 +15,6 @@ import org.metadatacenter.model.validation.report.ValidationReport;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * Shared machinery for the annotation tools ({@code set_literal_annotation},
@@ -42,6 +43,27 @@ final class AnnotationEditing
 
   private AnnotationEditing() {}
 
+  // CURIEs are a shorthand for tool callers only. Stored predicates must stand alone.
+  private static final Map<String, String> PREFIXES = Map.of(
+      "skos", ModelNodeNames.SKOS_IRI, "rdfs", ModelNodeNames.RDFS_IRI,
+      "schema", ModelNodeNames.SCHEMA_IRI, "pav", ModelNodeNames.PAV_IRI,
+      "bibo", ModelNodeNames.BIBO_IRI, "oslc", ModelNodeNames.OSLC_IRI,
+      "xsd", ModelNodeNames.XSD_IRI, "prov", "http://www.w3.org/ns/prov#",
+      "rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "dcterms", "http://purl.org/dc/terms/");
+
+  private static String predicate(String key)
+  {
+    if (AnnotationPolicy.isValidKey(key))
+      return key;
+    int colon = key.indexOf(':');
+    if (colon > 0 && colon < key.length() - 1) {
+      String prefix = PREFIXES.get(key.substring(0, colon));
+      if (prefix != null)
+        return prefix + key.substring(colon + 1);
+    }
+    return key;
+  }
+
   static ObjectNode literalValue(String value)
   {
     return MAPPER.createObjectNode().put(JSON_LD_VALUE, value);
@@ -53,15 +75,21 @@ final class AnnotationEditing
   }
 
   /**
-   * Read the artifact (YAML or JSON; kind auto-detected), apply {@code mutate} to its top-level
+   * Read the artifact (YAML or JSON; kind auto-detected), set or remove a key in its top-level
    * {@code annotations} map (created if absent, dropped if left empty), validate a rendered schema
    * artifact with {@link CedarValidator} (Principle 6; instances validate only against a
    * template, so they are not validated here), and return the updated artifact as expanded YAML.
    */
-  static McpSchema.CallToolResult apply(@Nullable String artifactText, Consumer<ObjectNode> mutate)
+  static McpSchema.CallToolResult apply(
+      @Nullable String artifactText, String annotation, @Nullable ObjectNode value)
   {
     if (artifactText == null || artifactText.isBlank())
       return error("artifact is required and must not be blank");
+
+    String key = predicate(annotation);
+    if (!AnnotationPolicy.isValidKey(key))
+      return error("annotation must be an absolute IRI or use a supported prefix: "
+          + String.join(", ", new java.util.TreeSet<>(PREFIXES.keySet())));
 
     ObjectNode node;
     try {
@@ -80,21 +108,29 @@ final class AnnotationEditing
     ObjectNode annotations = node.has(ANNOTATIONS) && node.get(ANNOTATIONS).isObject()
         ? (ObjectNode) node.get(ANNOTATIONS)
         : MAPPER.createObjectNode();
-    mutate.accept(annotations);
-    if (annotations.isEmpty())
-      node.remove(ANNOTATIONS);
+    if (value == null)
+      annotations.remove(key);
     else
+      annotations.set(key, value);
+    if (annotations.isEmpty()) {
+      node.remove(ANNOTATIONS);
+      if (node.get("@context") instanceof ObjectNode context)
+        context.remove(ANNOTATIONS);
+    } else {
       node.set(ANNOTATIONS, annotations);
-
-    if (kind == ArtifactKinds.Kind.TEMPLATE) {
-      node = RENDERER.renderTemplateSchemaArtifact(
-          PropertyIris.ensureOnTemplate(READER.readTemplateSchemaArtifact(node)));
-    } else if (kind == ArtifactKinds.Kind.ELEMENT) {
-      node = RENDERER.renderElementSchemaArtifact(
-          PropertyIris.ensureOnElement(READER.readElementSchemaArtifact(node)));
+      if (node.get("@context") instanceof ObjectNode context)
+        context.put(ANNOTATIONS, ModelNodeNames.JSON_LD_NEST);
     }
 
     try {
+      if (kind == ArtifactKinds.Kind.TEMPLATE) {
+        node = RENDERER.renderTemplateSchemaArtifact(
+            PropertyIris.ensureOnTemplate(READER.readTemplateSchemaArtifact(node)));
+      } else if (kind == ArtifactKinds.Kind.ELEMENT) {
+        node = RENDERER.renderElementSchemaArtifact(
+            PropertyIris.ensureOnElement(READER.readElementSchemaArtifact(node)));
+      }
+
       ValidationReport report = switch (kind) {
         case TEMPLATE -> VALIDATOR.validateTemplate(node);
         case ELEMENT -> VALIDATOR.validateTemplateElement(node);
@@ -105,7 +141,7 @@ final class AnnotationEditing
       if (report != null && !"true".equals(report.getValidationStatus()))
         return error("the annotated artifact failed CedarValidator: " + formatErrors(report));
     } catch (Exception e) {
-      return error("CedarValidator threw while validating the annotated artifact: "
+      return error("could not read or validate the annotated artifact: "
           + e.getMessage());
     }
 

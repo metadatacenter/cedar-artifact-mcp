@@ -31,7 +31,7 @@ public final class SetIriAnnotationTool
     properties.put("annotation", Map.of(
         "type", "string",
         "description",
-        "The annotation property: an IRI or CURIE that names what is being asserted "
+        "The annotation property: an absolute IRI or supported CURIE that names what is being asserted "
             + "(e.g. skos:exactMatch, http://purl.org/dc/terms/creator). Setting an annotation "
             + "whose property is already present overwrites it."));
     properties.put("iri", Map.of(
@@ -77,6 +77,6 @@ public final class SetIriAnnotationTool
     }
 
     return AnnotationEditing.apply(AnnotationEditing.stringArg(args, "artifact"),
-        annotations -> annotations.set(annotation, AnnotationEditing.iriValue(iri)));
+        annotation, AnnotationEditing.iriValue(iri));
   }
 }

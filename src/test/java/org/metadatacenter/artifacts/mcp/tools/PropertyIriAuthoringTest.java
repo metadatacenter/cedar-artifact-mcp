@@ -180,6 +180,8 @@ final class PropertyIriAuthoringTest
     address = ok(invokeTool(AddFieldTool::handler, "add_field", Map.of(
         "parent", address, "child", postal, "key", "postal")));
 
+    address = ok(invokeTool(AddFieldTool::handler, "add_field", Map.of(
+        "parent", address, "child", createField("attribute-value-field", "Features"), "key", "features")));
     ElementSchemaArtifact parsedAddress = ArtifactExchange.readElement(address);
     String postalIri = parsedAddress.getFieldSchemaArtifact("postal").propertyUri().orElseThrow().toString();
     assertTrue(GENERATED_PROPERTY_IRI.matcher(postalIri).matches());
@@ -227,6 +229,10 @@ final class PropertyIriAuthoringTest
         "attribute_name", "cohort", "value", "alpha",
         "property_iri", "https://example.org/cohort")));
 
+    instance = ok(invokeTool(SetAttributeValueTool::handler, "set_attribute_value", Map.of(
+        "template", template, "instance", instance, "field_path", "addresses[0]/features",
+        "attribute_name", "building", "value", "office")));
+
     // Update dynamic attribute value without repeating property_iri — mapping must be retained!
     instance = ok(invokeTool(SetAttributeValueTool::handler, "set_attribute_value", Map.of(
         "template", template, "instance", instance, "field_path", "Extra",
@@ -236,6 +242,9 @@ final class PropertyIriAuthoringTest
     String instanceJsonText = ok(invokeTool(RenderInstanceArtifactTool::handler, "render_instance_artifact", Map.of(
         "instance_artifact", instance, "template_artifact", template, "format", "json")));
     JsonNode instanceJson = JSON.readTree(instanceJsonText);
+    assertTrue(GENERATED_PROPERTY_IRI.matcher(instanceJson.path("addresses").get(0)
+        .path("@context").path("building").asText()).matches());
+    assertTrue(instanceJson.path("@context").path("building").isMissingNode());
     assertEquals("https://schema.org/name", instanceJson.path("@context").path("full_name").asText());
     assertEquals(addressesIri, instanceJson.path("@context").path("addresses").asText());
     assertEquals("https://example.org/cohort", instanceJson.path("@context").path("cohort").asText());

@@ -26,7 +26,7 @@ final class AnnotationToolsTest
         "skos:prefLabel", "Patient Demographics");
     assertFalse(result.isError(), errorText(result));
     String yaml = textOf(result);
-    assertTrue(yaml.contains("skos:prefLabel"), "annotation property must be present; got:\n" + yaml);
+    assertTrue(yaml.contains("http://www.w3.org/2004/02/skos/core#prefLabel"), "annotation property must be present; got:\n" + yaml);
     assertTrue(yaml.contains("Patient Demographics"), "annotation value must be present; got:\n" + yaml);
   }
 
@@ -43,7 +43,7 @@ final class AnnotationToolsTest
   {
     McpSchema.CallToolResult result = setLiteral(createElement("Address"), "rdfs:comment", "a postal address");
     assertFalse(result.isError(), errorText(result));
-    assertTrue(textOf(result).contains("rdfs:comment"));
+    assertTrue(textOf(result).contains("http://www.w3.org/2000/01/rdf-schema#comment"));
   }
 
   @Test void sets_an_annotation_on_a_template_instance()
@@ -52,13 +52,13 @@ final class AnnotationToolsTest
         Map.of("template", createTemplate("Demographics"))));
     McpSchema.CallToolResult result = setLiteral(instance, "prov:wasAttributedTo", "Alice");
     assertFalse(result.isError(), errorText(result));
-    assertTrue(textOf(result).contains("prov:wasAttributedTo"));
+    assertTrue(textOf(result).contains("http://www.w3.org/ns/prov#wasAttributedTo"));
   }
 
   @Test void overwrites_an_existing_annotation()
   {
     String once = textOf(setLiteral(createTemplate("Demographics"), "skos:prefLabel", "First"));
-    McpSchema.CallToolResult twice = setLiteral(once, "skos:prefLabel", "Second");
+    McpSchema.CallToolResult twice = setLiteral(once, "http://www.w3.org/2004/02/skos/core#prefLabel", "Second");
     assertFalse(twice.isError(), errorText(twice));
     String yaml = textOf(twice);
     assertTrue(yaml.contains("Second"), "overwrite must keep the new value; got:\n" + yaml);
@@ -70,7 +70,7 @@ final class AnnotationToolsTest
     String annotated = textOf(setLiteral(createTemplate("Demographics"), "skos:prefLabel", "Gone soon"));
     McpSchema.CallToolResult removed = remove(annotated, "skos:prefLabel");
     assertFalse(removed.isError(), errorText(removed));
-    assertFalse(textOf(removed).contains("skos:prefLabel"),
+    assertFalse(textOf(removed).contains("prefLabel"),
         "removed annotation must be gone; got:\n" + textOf(removed));
   }
 
@@ -94,6 +94,23 @@ final class AnnotationToolsTest
   {
     McpSchema.CallToolResult result = setIri(createField("Patient name", "text-field"),
         "skos:exactMatch", "not-a-uri");
+    assertTrue(result.isError());
+    assertTrue(errorText(result).contains("absolute IRI"));
+  }
+
+  @Test void removing_the_last_field_annotation_removes_its_nest_mapping()
+  {
+    String annotated = textOf(setLiteral(createField("Name", "text-field"), "rdfs:comment", "Example"));
+    McpSchema.CallToolResult removed = remove(annotated, "http://www.w3.org/2000/01/rdf-schema#comment");
+    assertFalse(removed.isError(), errorText(removed));
+    var field = ArtifactExchange.toObjectNode(textOf(removed));
+    assertFalse(field.has("_annotations"));
+    assertFalse(field.path("@context").has("_annotations"));
+  }
+
+  @Test void rejects_unresolved_annotation_prefixes_without_throwing()
+  {
+    McpSchema.CallToolResult result = setLiteral(createTemplate("Study"), "unknown:note", "text");
     assertTrue(result.isError());
     assertTrue(errorText(result).contains("absolute IRI"));
   }

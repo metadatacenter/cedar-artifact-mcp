@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,6 +40,18 @@ final class AttributeValueToolsTest
     assertFalse(twice.isError(), errorText(twice));
     assertTrue(textOf(twice).contains("blue"), "overwrite must keep the new value; got:\n" + textOf(twice));
     assertFalse(textOf(twice).contains("red"), "overwrite must drop the old value; got:\n" + textOf(twice));
+  }
+
+  @Test void a_new_attribute_gets_one_stable_property_iri() throws Exception
+  {
+    String template = templateWithAttributeValueField();
+    String first = textOf(set(template, instanceOf(template), "Custom Properties", "color", "red"));
+    var predicate = ArtifactExchange.toObjectNode(first).path("@context").path("color").asText();
+    assertTrue(predicate.startsWith(PropertyIris.GENERATED_PREFIX));
+    String second = textOf(set(template, first, "Custom Properties", "color", "blue"));
+    assertEquals(predicate, ArtifactExchange.toObjectNode(second).path("@context").path("color").asText());
+    String removed = textOf(unset(template, second, "Custom Properties", "color"));
+    assertTrue(ArtifactExchange.toObjectNode(removed).path("@context").path("color").isMissingNode());
   }
 
   @Test void result_validates_against_the_template()

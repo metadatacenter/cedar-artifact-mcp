@@ -51,7 +51,7 @@ public final class SetAttributeValueTool
         "type", "string",
         "description",
         "Optional absolute property IRI for this dynamic attribute in the instance @context. "
-            + "When omitted, any existing mapping for attribute_name is retained."));
+            + "When omitted, keep the existing mapping or mint a CEDAR property IRI for a new attribute."));
 
     Map<String, Object> schema = ToolSchemas.object(properties,
         List.of("template", "instance", "field_path", "attribute_name", "value"));

@@ -29,7 +29,7 @@ public final class RemoveAnnotationTool
     properties.put("annotation", Map.of(
         "type", "string",
         "description",
-        "The annotation property (IRI or CURIE) to remove, e.g. skos:prefLabel. Idempotent: a "
+        "The annotation property (absolute IRI or supported CURIE) to remove, e.g. skos:prefLabel. Idempotent: a "
             + "property that is not present is a no-op."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("artifact", "annotation"));
@@ -56,6 +56,6 @@ public final class RemoveAnnotationTool
       return AnnotationEditing.error("annotation is required and must not be blank");
 
     return AnnotationEditing.apply(AnnotationEditing.stringArg(args, "artifact"),
-        annotations -> annotations.remove(annotation));
+        annotation, null);
   }
 }

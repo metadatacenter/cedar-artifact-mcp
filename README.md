@@ -678,7 +678,7 @@ appends a new entry; any larger index errors.
 information on round-trip — the schema is the source of truth for which kind
 of field the value belongs to.
 
-### `set_attribute_value(template, instance, field_path, attribute_name, value)` / `unset_attribute_value(template, instance, field_path, attribute_name)`
+### `set_attribute_value(template, instance, field_path, attribute_name, value, property_iri?)` / `unset_attribute_value(template, instance, field_path, attribute_name)`
 
 Populate an **attribute-value field** — the one field whose *keys* are entered
 at fill time. Where a normal field has a fixed name and you supply a value, an
@@ -692,13 +692,17 @@ string. `set_attribute_value` creates-or-overwrites the named attribute;
 Attribute values are **literal-only** — the CEDAR JSON Schema an attribute-value
 field generates for its entries requires `@value` and forbids `@id`, so there is
 no IRI form and a single setter (unlike the literal/IRI split for ordinary field
-values). The attribute name shares the parent instance's child-key namespace, so
+values). Supply an absolute `property_iri` for a specific predicate. Otherwise the tool
+preserves an existing mapping or generates a CEDAR property IRI for a new attribute.
+The attribute name shares the parent instance's child-key namespace, so
 it can't collide with another field or element key. Returns the updated instance
 as expanded YAML.
 
 ### `create_template_instance(template, name?, description?, id?)`
 
 Creates an instance from a template, ready to be populated with field values.
+A single nested element needs a property IRI in its parent schema, even when
+its fields are empty. Adding the element through the authoring tools supplies one.
 The returned instance is **sparse** — it carries its identity (`@id`, `name`,
 `isBasedOn`) and only fields that hold a value, so a fresh instance is
 essentially just its identity. Unset fields are reconstructed from the template
@@ -713,8 +717,10 @@ CEDAR assigns it when the instance is created.
 ### `set_literal_annotation(artifact, annotation, value)` / `set_iri_annotation(artifact, annotation, iri)` / `remove_annotation(artifact, annotation)`
 
 Attach metadata **annotations** to an artifact's root. A CEDAR annotation is a
-property → value pair, keyed by an annotation property IRI or CURIE
-(`annotation`, e.g. `skos:prefLabel`, `http://purl.org/dc/terms/creator`). The
+property → value pair, keyed by an absolute IRI or a supported CURIE
+(`annotation`, e.g. `skos:prefLabel`, `http://purl.org/dc/terms/creator`). The annotation
+tools expand skos, rdfs, rdf, prov, schema, pav, bibo, oslc, xsd and dcterms prefixes
+into absolute IRIs before setting or removing a property. The
 value is either a literal string (`set_literal_annotation`) or an IRI
 (`set_iri_annotation`, absolute-IRI-validated) — the same literal/IRI split as
 the `set_*_field_value` pair. Setting a property that is already present
@@ -854,7 +860,7 @@ from a client. No library interaction.
 
 - Java 21 or newer
 - [Maven](https://maven.apache.org/) 3.9 or newer
-- `cedar-artifact-library` 3.0.13, resolved from the anonymous-read BMIR Nexus releases
+- `cedar-artifact-library` 3.0.14, resolved from the anonymous-read BMIR Nexus releases
   repository declared in `pom.xml`; no sibling checkout or local Maven install is required.
 
 ## Build

@@ -175,6 +175,19 @@ final class CreateTemplateInstanceToolTest
     assertEquals(0, tags.size(), "empty multi-instance child must be an empty array");
   }
 
+  @Test void reports_an_unmapped_element_before_returning_an_invalid_instance()
+  {
+    String template = compileTemplate("type: template\nid: " + STORED_TEMPLATE_IRI + "\n"
+        + "name: With address\nmodelVersion: 1.6.0\nchildren:\n"
+        + "  - key: address\n    type: element\n    name: Address\n"
+        + "    modelVersion: 1.6.0\n    children:\n"
+        + "      - key: street\n        type: text-field\n        name: Street\n");
+    McpSchema.CallToolResult result = invoke(Map.of("template", template));
+    assertTrue(result.isError());
+    assertTrue(errorText(result).contains("address") && errorText(result).contains("property IRI"),
+        errorText(result));
+  }
+
   @Test void nested_element_is_recursively_populated() throws Exception
   {
     String templateJson = compileTemplate(
@@ -187,12 +200,16 @@ final class CreateTemplateInstanceToolTest
             + "modelVersion: 1.6.0\n"
             + "children:\n"
             + "  - key: address\n"
+            + "    configuration:\n"
+            + "      propertyIri: https://schema.org/address\n"
             + "    type: element\n"
             + "    name: Address\n"
             + "    description: Postal address\n"
             + "    modelVersion: 1.6.0\n"
             + "    children:\n"
             + "      - key: street\n"
+            + "        configuration:\n"
+            + "          propertyIri: https://schema.org/streetAddress\n"
             + "        type: text-field\n"
             + "        name: Street\n");
 
@@ -202,7 +219,9 @@ final class CreateTemplateInstanceToolTest
     assertFalse(result.isError(), errorText(result));
     ObjectNode rendered = inflatedJson(result, templateJson);
 
+    assertEquals("https://schema.org/address", rendered.path("@context").path("address").asText());
     JsonNode addr = rendered.path("address");
+    assertEquals("https://schema.org/streetAddress", addr.path("@context").path("street").asText());
     assertTrue(addr.isObject(),
         "single-instance element child must render as an object; got: " + addr);
     assertTrue(addr.path("street").isObject(),
