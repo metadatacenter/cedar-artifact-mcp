@@ -61,7 +61,7 @@ final class AddFieldToolTest
   @Test void adds_field_to_element_parent() throws Exception
   {
     String elementYaml = createElement("Address");
-    String fieldYaml = createField("Country", "controlled-term-field");
+    String fieldYaml = createField("Country", "text-field");
 
     McpSchema.CallToolResult result = invoke(Map.of(
         "parent", elementYaml,
@@ -76,6 +76,23 @@ final class AddFieldToolTest
 
     assertEquals("true", cedarValidator.validateTemplateElement(renderElementJson(yaml)).getValidationStatus(),
         "updated element must pass validateTemplateElement");
+  }
+
+  @Test void refuses_a_controlled_term_field_until_it_has_a_constraint()
+  {
+    String parent = createTemplate("Study");
+    String field = createField("Country", "controlled-term-field");
+
+    McpSchema.CallToolResult refused = invoke(Map.of("parent", parent, "child", field));
+    assertTrue(refused.isError());
+    assertTrue(errorText(refused).contains("'Country' has no constraint"), errorText(refused));
+
+    McpSchema.CallToolResult constrained = SetOntologyConstraintTool.handler(null,
+        ToolCalls.request("set_ontology_constraint", Map.of("field", field, "ontology_acronym", "GAZ",
+            "ontology_name", "Gazetteer", "ontology_iri", "https://data.bioontology.org/ontologies/GAZ")));
+    assertFalse(constrained.isError(), errorText(constrained));
+    McpSchema.CallToolResult added = invoke(Map.of("parent", parent, "child", textOf(constrained)));
+    assertFalse(added.isError(), errorText(added));
   }
 
   @Test void name_override_appears_in_child_configuration() throws Exception

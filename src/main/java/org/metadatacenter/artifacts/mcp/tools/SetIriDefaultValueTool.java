@@ -120,6 +120,9 @@ public final class SetIriDefaultValueTool
       if (label == null || label.isBlank())
         return error("label is required for a controlled-term field — its default "
             + "carries the class IRI and a human-readable label");
+      String missingConstraint = ArtifactExchange.missingConstraint(field);
+      if (missingConstraint != null)
+        return error(missingConstraint);
       return ControlledTermConstraints.applyToField(field, builder ->
           builder.withDefaultValue(iri, label));
     }

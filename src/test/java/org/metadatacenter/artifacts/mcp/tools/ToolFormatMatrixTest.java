@@ -138,14 +138,19 @@ final class ToolFormatMatrixTest
     return text.contains("\"valid\":true") || text.contains("\"valid\" : true") ? "valid" : "invalid";
   }
 
-  @Test void validate_schema_artifact_gives_every_form_the_same_verdict()
+  /**
+   * The compact view leaves out the property IRIs that CEDAR requires of a parent's children, so
+   * validation refuses that view of a template or element that is otherwise valid.
+   */
+  @Test void validate_schema_artifact_gives_every_lossless_form_the_same_verdict()
   {
     List<String> differences = new ArrayList<>();
     for (Kind kind : kinds()) {
       String expected = kind.schema() ? "valid" : "an instance";
+      boolean parent = kind.name().equals("template") || kind.name().equals("element");
       for (Form form : Form.values()) {
         String verdict = schemaVerdict(render(kind, form));
-        if (!verdict.equals(expected))
+        if (!verdict.equals(parent && form == Form.COMPACT_YAML ? "invalid" : expected))
           differences.add(kind.name() + " as " + form + ": " + verdict);
       }
     }

@@ -114,7 +114,11 @@ final class YamlVocabulary
     "  multiple                    boolean   — repeat a field or element",
     "  minItems, maxItems          integer   — bounds on a repeating field or element",
     "  Omit multiple for checkbox, multi-select-list and attribute-value fields.",
-    "  propertyIri                 absolute IRI for the child property in the parent context",
+    "  propertyIri                 absolute IRI for the child property in the parent context. Required",
+    "                              for every child except static and attribute-value fields. add_field",
+    "                              and add_element assign one when none is given. In YAML written by",
+    "                              hand, use a vocabulary's property or",
+    "                              https://schema.metadatacenter.org/properties/<new UUID>.",
     "  overrideLabel, overrideDescription   strings — parent UI label overrides");
 
   // -----------------------------------------------------------------------
@@ -127,7 +131,8 @@ final class YamlVocabulary
     "    - key: patient_name        REQUIRED unique key for the child within this parent",
     "      type: text-field         child's kebab-case type",
     "      name: Patient name       human-readable child name",
-    "      configuration:           optional; see the configuration block below",
+    "      configuration:           see the configuration block below",
+    "        propertyIri: https://schema.org/name",
     "        required: true");
 
   // -----------------------------------------------------------------------
@@ -171,11 +176,14 @@ final class YamlVocabulary
     "      type: text-field",
     "      name: Patient name",
     "      configuration:",
+    "        propertyIri: https://schema.org/name",
     "        required: true",
     "    - key: age",
     "      type: numeric-field",
     "      name: Age",
-    "      datatype: xsd:int");
+    "      datatype: xsd:int",
+    "      configuration:",
+    "        propertyIri: https://schema.metadatacenter.org/properties/0b6d3c1e-6a0f-4c53-9d0e-2f7a51c8e9b4");
 
   // -----------------------------------------------------------------------
   // Instance vocabulary — different shape: maps schema keys to values.

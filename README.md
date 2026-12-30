@@ -503,6 +503,10 @@ and default values can also be layered on via the `set_*_constraint` and `set_*_
 tools. `id` is optional and normally omitted: CEDAR assigns an artifact's identity when it is
 created on a server, and a field is a first-class artifact like any other.
 
+A controlled-term field starts with no constraint. CEDAR cannot store it in that state, and
+`add_field`, `replace_field` and `set_iri_default_value` refuse it, until a `set_*_constraint` tool
+or `bind_field_value_constraint` adds one.
+
 ### `add_field(parent, child, key?, name?, description?, isMultiInstance?, minItems?, maxItems?, isRequired?, isHidden?, property_iri?)`
 
 Adds an existing field as a child of a template or element parent. The
@@ -588,7 +592,8 @@ kind. Setting is split
 because the input tuples differ, but removal needs only identity, and an
 unknown IRI errors with a kind-labelled listing of the field's current
 constraints. Removing the *last* constraint is allowed, and leaves a
-controlled-term field with no constraints. It is refused while a controlled-term default value would be
+controlled-term field with no constraints, which CEDAR cannot store until another is added.
+It is refused while a controlled-term default value would be
 orphaned (unset or change the default first). Literal options are not
 constraints in this sense — `set_options` has replace semantics, so removing
 an option is restating the list.
@@ -777,7 +782,8 @@ from a CEDAR server or sent by a colleague). Takes a single `artifact` as JSON S
 YAML (auto-detected); JSON is validated **exactly as received**, while YAML is read through
 the library first. Either way the library must also be able to read the artifact, as the
 CEDAR server requires before it stores one, so an artifact gets the same verdict in either
-form. The report shape matches `validate_instance_artifact` — `{"valid": true}` or
+form. Pass YAML in its expanded form. The compact view of a template or element leaves out the
+property IRIs that CEDAR requires of its children, so it is reported invalid. The report shape matches `validate_instance_artifact` — `{"valid": true}` or
 `{"valid": false, "errors": [...]}`, returned as a successful tool call either way.
 
 The kind is **auto-detected** from the artifact's `@type` and dispatched to the matching
@@ -890,13 +896,10 @@ cd cedar-artifact-mcp
 mvn package
 ```
 
-The build produces three jar paths in `target/`:
-
-- `cedar-artifact-mcp-<version>.jar` — the thin jar, no dependencies bundled.
-- `cedar-artifact-mcp-<version>-all.jar` — an executable shaded jar with everything
-  bundled.
-- `cedar-artifact-mcp.jar` — a versionless copy of the shaded jar. This is what MCP clients launch
-  so their configuration survives a version bump.
+The build writes the executable jar that MCP clients launch, `target/cedar-artifact-mcp.jar`.
+`cedarcli build java` builds it too. The
+[MCP servers runbook](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-RUNBOOK.md#shared-conventions)
+describes the jars beside it.
 
 ## Running
 
@@ -925,11 +928,8 @@ client's MCP configuration. For Claude Code, edit `~/.claude.json`:
 }
 ```
 
-Notes:
-
-- Use the absolute path to `java`. GUI clients don't inherit shell `PATH`.
-- Restart the MCP client after editing the config; servers are launched once per
-  session.
+Use the absolute path to `java`. Restart the client after editing its configuration or
+[rebuilding the jar](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-RUNBOOK.md#restart-after-rebuilds-or-configuration-changes).
 
 ## Smoke test
 
@@ -967,6 +967,7 @@ The test suite has two tiers, plus an opt-in real-world battery:
   template again from the other side of the wire. This is the regression net for
   shading, classpath, stdio-transport, and tool-registration failures that
   in-process tests can't catch.
+
 ### Real-world coverage
 
 The MCP's `EndToEndStdioIT` includes one case

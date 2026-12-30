@@ -61,7 +61,8 @@ public final class RemoveConstraintTool
             "Detaches a controlled-term constraint (term, ontology or branch) "
                 + "from a CEDAR field by the IRI it points at — the inverse of the "
                 + "set_*_constraint tools. Removing the last constraint leaves a "
-                + "controlled-term field with no constraints, and is refused while a "
+                + "controlled-term field with no constraints, which CEDAR cannot store until "
+                + "another is added, and is refused while a "
                 + "controlled-term default value would be orphaned. Returns the updated "
                 + "field as expanded YAML, re-validated with CedarValidator."
                 + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)

@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Shared artifact I/O for the threading tools. CEDAR artifacts move between tool calls as
@@ -673,13 +674,41 @@ final class ArtifactExchange
     }
   }
 
+  /**
+   * CEDAR stores no controlled-term field without a constraint, but the authoring tools pass one
+   * between them until set_*_constraint adds the first. Such a field is validated with a stand-in
+   * constraint, so that every other rule still applies to it.
+   */
   static @Nullable String validateField(FieldSchemaArtifact field)
   {
     try {
-      return report(VALIDATOR.validateTemplateField(JSON_RENDERER.renderFieldSchemaArtifact(field)));
+      ObjectNode json = JSON_RENDERER.renderFieldSchemaArtifact(field);
+      if (isUnconstrainedControlledTerm(json))
+        json.withObjectProperty("_valueConstraints").putArray("ontologies").addObject()
+            .put("acronym", "STANDIN").put("name", "Stand-in").put("uri", "https://example.org/stand-in");
+      return report(VALIDATOR.validateTemplateField(json));
     } catch (Exception e) {
       return "CedarValidator threw while validating field: " + e.getMessage();
     }
+  }
+
+  /** The reason a parent cannot hold {@code field}, or {@code null} when nothing about its constraints prevents it. */
+  static @Nullable String missingConstraint(FieldSchemaArtifact field)
+  {
+    return !hasUnresolvedBinding(field) && isUnconstrainedControlledTerm(JSON_RENDERER.renderFieldSchemaArtifact(field))
+        ? "controlled-term field '" + field.name() + "' has no constraint, so CEDAR cannot store it; add one with "
+            + "set_class_constraint, set_branch_constraint, set_ontology_constraint or bind_field_value_constraint first"
+        : null;
+  }
+
+  private static boolean isUnconstrainedControlledTerm(ObjectNode field)
+  {
+    if (!"textfield".equals(field.path("_ui").path("inputType").asText())
+        || !field.path("properties").has("@id") || field.has("_valueConstraintRef"))
+      return false;
+    JsonNode constraints = field.path("_valueConstraints");
+    return Stream.of("ontologies", "classes", "branches", "valueSets", "values")
+        .allMatch(kind -> constraints.path(kind).isEmpty());
   }
 
   static @Nullable String validateValueConstraint(ValueConstraintArtifact artifact)

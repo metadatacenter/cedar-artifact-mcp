@@ -256,7 +256,9 @@ final class EndToEndStdioIT
           "  - key: patient_name",
           "    type: text-field",
           "    name: Patient name",
-          "    description: Free-text patient name");
+          "    description: Free-text patient name",
+          "    configuration:",
+          "      propertyIri: https://example.org/patient_name");
 
       send(stdin, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":"
           + "{\"name\":\"render_schema_artifact\",\"arguments\":{\"format\":\"json\",\"schema_artifact\":\""
@@ -396,6 +398,8 @@ final class EndToEndStdioIT
           "modelVersion: 1.6.0",
           "children:",
           "  - key: diagnosis",
+          "    configuration:",
+          "      propertyIri: https://example.org/diagnosis",
           "    type: controlled-term-field",
           "    name: Primary diagnosis",
           "    description: Diagnosis from the Human Disease Ontology",
@@ -464,7 +468,9 @@ final class EndToEndStdioIT
           "children:",
           "  - key: street",
           "    type: text-field",
-          "    name: Street");
+          "    name: Street",
+          "    configuration:",
+          "      propertyIri: https://example.org/street");
       send(stdin, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":"
           + "{\"name\":\"render_schema_artifact\",\"arguments\":{\"format\":\"json\",\"schema_artifact\":\""
           + elementYaml + "\"}}}");
@@ -631,7 +637,9 @@ final class EndToEndStdioIT
           "type: template", "name: PatientStudy", "version: 0.1.0", "status: draft",
           "modelVersion: 1.6.0", "children:",
           "  - key: patient_name", "    type: text-field", "    name: Patient name",
-          "  - key: age", "    type: numeric-field", "    name: Age", "    datatype: xsd:int");
+          "    configuration:", "      propertyIri: https://example.org/patient_name",
+          "  - key: age", "    type: numeric-field", "    name: Age", "    datatype: xsd:int",
+          "    configuration:", "      propertyIri: https://example.org/age");
       ObjectNode templateArgs = jackson.createObjectNode();
       templateArgs.put("schema_artifact", templateYaml);
       templateArgs.put("format", "json");

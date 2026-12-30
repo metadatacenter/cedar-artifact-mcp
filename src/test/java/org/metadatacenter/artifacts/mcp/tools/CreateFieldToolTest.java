@@ -44,7 +44,7 @@ final class CreateFieldToolTest
 
   @ParameterizedTest
   @ValueSource(strings = {
-      "text-field", "controlled-term-field", "text-area-field", "numeric-field",
+      "text-field", "text-area-field", "numeric-field",
       "temporal-field", "radio-field", "checkbox-field",
       "single-select-list-field", "multi-select-list-field",
       "phone-number-field", "email-field", "link-field",
@@ -70,6 +70,22 @@ final class CreateFieldToolTest
       for (ErrorItem err : report.getErrors()) msg.append("  - ").append(err).append('\n');
       fail(msg.toString());
     }
+  }
+
+  /** CEDAR stores no controlled-term field without a constraint, so this shell is a step towards a valid field. */
+  @Test void a_controlled_term_shell_builds_and_becomes_valid_with_its_first_constraint() throws Exception
+  {
+    McpSchema.CallToolResult shell = invoke(Map.of("name", "Diagnosis", "type", "controlled-term-field"));
+    assertFalse(shell.isError(), errorText(shell));
+    assertEquals("false", cedarValidator.validateTemplateField(renderJson(parseYaml(shell))).getValidationStatus());
+
+    McpSchema.CallToolResult constrained = SetOntologyConstraintTool.handler(null,
+        ToolCalls.request("set_ontology_constraint", Map.of(
+            "field", ((McpSchema.TextContent) shell.content().get(0)).text(), "ontology_acronym", "DOID",
+            "ontology_name", "Human Disease Ontology", "ontology_iri", "https://data.bioontology.org/ontologies/DOID")));
+    assertFalse(constrained.isError(), errorText(constrained));
+    assertEquals("true",
+        cedarValidator.validateTemplateField(renderJson(parseYaml(constrained))).getValidationStatus());
   }
 
   @Test void newer_literal_fields_match_the_loaded_library()

@@ -242,6 +242,10 @@ public final class AddFieldTool
       return error("child parse failed: " + ArtifactExchange.reason(e));
     }
 
+    String missingConstraint = ArtifactExchange.missingConstraint(child);
+    if (missingConstraint != null)
+      return error(missingConstraint);
+
     String key = keyArg == null || keyArg.isBlank() ? child.name() : keyArg;
     String label = nameOverride == null || nameOverride.isBlank() ? child.name() : nameOverride;
     String descriptionLabel = descriptionOverride == null || descriptionOverride.isBlank()

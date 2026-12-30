@@ -61,6 +61,8 @@ public final class ValidateSchemaArtifactTool
                 + "Accepts JSON Schema (validated exactly as received) or YAML. Either way the "
                 + "artifact library must also be able to read it, as the CEDAR server requires "
                 + "before it stores one, so the same artifact gets the same verdict in either form. "
+                + "Pass YAML in its expanded form: the compact view leaves out the property IRIs CEDAR "
+                + "requires of a template's or element's children, so it is reported invalid. "
                 + "Returns {\"valid\": true} or {\"valid\": false, \"errors\": [...]} — a "
                 + "non-error result either way, so read the verdict from the report. A template "
                 + "instance is detected but must be validated with validate_instance_artifact "

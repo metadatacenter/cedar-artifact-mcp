@@ -140,18 +140,17 @@ final class PropertyIriAuthoringTest
     String unmappedYaml = """
         type: template
         name: Legacy
-        modelVersion: 1.6.0
-        version: 0.0.1
-        status: draft
         children:
           - key: title
             type: text-field
             name: Title
         """;
 
-    String renderedYaml = ok(invokeTool(RenderSchemaArtifactTool::handler, "render_schema_artifact", Map.of(
-        "schema_artifact", unmappedYaml, "format", "yaml", "compact", false)));
-    assertFalse(renderedYaml.contains("propertyIri"), "render_schema_artifact (yaml) must not mint propertyIri");
+    // YAML states every child's property IRI or is refused, so a missing one is reported and not minted.
+    McpSchema.CallToolResult yaml = invokeTool(RenderSchemaArtifactTool::handler, "render_schema_artifact",
+        Map.of("schema_artifact", unmappedYaml, "format", "yaml", "compact", false));
+    assertTrue(yaml.isError());
+    assertTrue(errorText(yaml).contains("Missing property IRI") && errorText(yaml).contains("title"), errorText(yaml));
 
     String renderedJson = ok(invokeTool(RenderSchemaArtifactTool::handler, "render_schema_artifact", Map.of(
         "schema_artifact", unmappedYaml, "format", "json")));
@@ -162,8 +161,9 @@ final class PropertyIriAuthoringTest
     Path file = tempDir.resolve("legacy.yaml");
     Files.writeString(file, unmappedYaml);
     String readBack = ok(invokeTool(ReadArtifactFileTool::handler, "read_artifact_file", Map.of(
-        "path", file.toString(), "format", "yaml", "compact", false)));
-    assertFalse(readBack.contains("propertyIri"), "read_artifact_file must not mint propertyIri");
+        "path", file.toString(), "format", "json")));
+    assertTrue(JSON.readTree(readBack).at("/properties/@context/properties/title").isMissingNode(),
+        "read_artifact_file must not mint propertyIri");
   }
 
   @Test void multi_call_workflow_with_nested_repeated_elements_dynamic_attributes_and_conflict_rejection() throws Exception

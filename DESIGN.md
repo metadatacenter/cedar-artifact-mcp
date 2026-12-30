@@ -91,6 +91,12 @@ This is the contract the LLM relies on: a non-error result means the validator
 accepts the artifact. It also surfaces library regressions immediately rather than
 shipping subtly-wrong JSON downstream.
 
+One intermediate form is an exception. CEDAR stores no controlled-term field without a constraint,
+but `create_field` returns one so that a `set_*_constraint` tool can add the first.
+`ArtifactExchange.validateField` checks that field with a stand-in constraint, so every other rule
+still applies. A tool that would place the field in a parent refuses it and names the tools that add a
+constraint.
+
 An instance validates only against its template. A tool that edits an instance is given
 the template, and validates the result against it through
 `ArtifactExchange.validateInstance`. The annotation tools are not given one, so an annotated
@@ -261,8 +267,9 @@ vocabulary IRIs and existing child IRIs, and assign a unique
 `https://schema.metadatacenter.org/properties/<UUID>` IRI automatically whenever an ordinary child
 has none. Static fields never carry a property IRI, and attribute-value groups need no fixed
 property IRI (while retaining explicit ones and per-attribute `@context` mappings in instances).
-Read, render, and validation tools never mint identities; instance authoring and rendering stop on
-conflicting `@context` property IRIs rather than silently overwriting them.
+Read, render, and validation tools never mint identities, so expanded YAML in which an ordinary child
+has no property IRI is refused. Instance authoring and rendering stop on conflicting `@context`
+property IRIs rather than silently overwriting them.
 
 ## Adding a new tool
 

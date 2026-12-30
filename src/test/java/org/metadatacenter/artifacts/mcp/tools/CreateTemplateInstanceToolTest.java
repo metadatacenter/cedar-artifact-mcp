@@ -61,6 +61,8 @@ final class CreateTemplateInstanceToolTest
             + "modelVersion: 1.6.0\n"
             + "children:\n"
             + "  - key: patient_name\n"
+            + "    configuration:\n"
+            + "      propertyIri: https://example.org/patient_name\n"
             + "    type: text-field\n"
             + "    name: Patient name\n"
             + "    description: Free-text patient name\n");
@@ -95,6 +97,8 @@ final class CreateTemplateInstanceToolTest
             + "status: draft\n"
             + "children:\n"
             + "  - key: Age\n"
+            + "    configuration:\n"
+            + "      propertyIri: https://example.org/age\n"
             + "    type: numeric-field\n"
             + "    name: Age\n"
             + "    datatype: xsd:int\n");
@@ -127,6 +131,8 @@ final class CreateTemplateInstanceToolTest
             + "status: draft\n"
             + "children:\n"
             + "  - key: visit_date\n"
+            + "    configuration:\n"
+            + "      propertyIri: https://example.org/visit_date\n"
             + "    type: temporal-field\n"
             + "    name: Visit date\n"
             + "    datatype: xsd:date\n"
@@ -161,6 +167,7 @@ final class CreateTemplateInstanceToolTest
             + "    type: text-field\n"
             + "    name: Tag\n"
             + "    configuration:\n"
+            + "      propertyIri: https://example.org/tags\n"
             + "      multiple: true\n");
 
     McpSchema.CallToolResult result = invoke(Map.of(
@@ -178,9 +185,9 @@ final class CreateTemplateInstanceToolTest
   @Test void reports_an_unmapped_element_before_returning_an_invalid_instance()
   {
     String template = compileTemplate("type: template\nid: " + STORED_TEMPLATE_IRI + "\n"
-        + "name: With address\nmodelVersion: 1.6.0\nchildren:\n"
+        + "name: With address\nchildren:\n"
         + "  - key: address\n    type: element\n    name: Address\n"
-        + "    modelVersion: 1.6.0\n    children:\n"
+        + "    children:\n"
         + "      - key: street\n        type: text-field\n        name: Street\n");
     McpSchema.CallToolResult result = invoke(Map.of("template", template));
     assertTrue(result.isError());
@@ -281,6 +288,8 @@ final class CreateTemplateInstanceToolTest
             + "    type: static-section-break\n"
             + "    name: Section\n"
             + "  - key: note\n"
+            + "    configuration:\n"
+            + "      propertyIri: https://example.org/note\n"
             + "    type: text-field\n"
             + "    name: Note\n");
 
@@ -310,9 +319,9 @@ final class CreateTemplateInstanceToolTest
             + "version: 0.0.1\n"
             + "status: draft\n"
             + "children:\n"
-            + "  - key: Patient Name\n    type: text-field\n    name: Patient Name\n"
-            + "  - key: Age\n    type: numeric-field\n    name: Age\n    datatype: xsd:int\n"
-            + "  - key: tags\n    type: text-field\n    name: Tag\n    configuration:\n      multiple: true\n");
+            + "  - key: Patient Name\n    type: text-field\n    name: Patient Name\n    configuration:\n      propertyIri: https://example.org/patient_name\n"
+            + "  - key: Age\n    type: numeric-field\n    name: Age\n    datatype: xsd:int\n    configuration:\n      propertyIri: https://example.org/age\n"
+            + "  - key: tags\n    type: text-field\n    name: Tag\n    configuration:\n      propertyIri: https://example.org/tags\n      multiple: true\n");
 
     McpSchema.CallToolResult result = invoke(Map.of("template", templateJson));
     assertFalse(result.isError(), errorText(result));

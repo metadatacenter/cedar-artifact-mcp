@@ -450,7 +450,7 @@ final class ToolArgumentRobustnessTest
         case "set_options" -> { args.put("field", radioField); args.put("options", List.of("Yes", "No")); }
         case "set_literal_default_value" -> { args.put("field", textField); args.put("value", "x"); }
         case "set_iri_default_value" -> {
-          args.put("field", termField);
+          args.put("field", constrainedTermField);
           args.put("iri", "http://purl.obolibrary.org/obo/DOID_4");
           args.put("label", "disease");
         }
@@ -511,7 +511,7 @@ final class ToolArgumentRobustnessTest
     private String templateWithTermField()
     {
       if (templateWithTermField == null)
-        templateWithTermField = ok("add_field", Map.of("parent", template, "child", termField));
+        templateWithTermField = ok("add_field", Map.of("parent", template, "child", constrainedTermField));
       return templateWithTermField;
     }
 

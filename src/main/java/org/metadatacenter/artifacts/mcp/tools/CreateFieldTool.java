@@ -189,6 +189,9 @@ public final class CreateFieldTool
             "Builds a CEDAR field schema artifact of the supplied kebab-case type "
                 + "(e.g. text-field, controlled-term-field, numeric-field). Returns the "
                 + "artifact as expanded YAML (the exchange form), validated by CedarValidator. "
+                + "A controlled-term-field starts with no constraint, and CEDAR cannot store it or "
+                + "hold it in a template or element until set_class_constraint, set_branch_constraint, "
+                + "set_ontology_constraint or bind_field_value_constraint adds one. "
                 + "A field is a first-class, reusable CEDAR artifact."
                 + ArtifactExchange.STANDALONE_NOTICE
                 + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE + "\n\n"

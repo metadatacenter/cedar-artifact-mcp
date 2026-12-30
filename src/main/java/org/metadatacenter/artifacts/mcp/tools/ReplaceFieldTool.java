@@ -239,6 +239,10 @@ public final class ReplaceFieldTool
       return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
+    String missingConstraint = ArtifactExchange.missingConstraint(parsedChild);
+    if (missingConstraint != null)
+      return error(missingConstraint);
+
     String label = nameOverride == null || nameOverride.isBlank() ? parsedChild.name() : nameOverride;
     String descriptionLabel = descriptionOverride == null || descriptionOverride.isBlank()
         ? parsedChild.description() : descriptionOverride;
