@@ -9,16 +9,16 @@ Start with these, in order:
    belongs in the calling LLM.
 3. **[CEDAR MCP Servers Roadmap](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-ROADMAP.md)** — what is left to do, here and across the
    four servers.
+4. **[MCP Servers Runbook](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-RUNBOOK.md#shared-conventions)** — the conventions all four servers
+   share: jar names, descriptions as documentation, secrets, standard output and errors.
 
-After those three, the code is self-explanatory. Patterns to mirror:
+After those, the code is self-explanatory. Patterns to mirror:
 
 - Each tool: a static `Tool` factory that builds the `McpSchema.Tool` (name, title,
   description, input JSON schema) and a static handler with the
   `(McpSyncServerExchange, CallToolRequest) -> CallToolResult` signature. Register both
   in `ArtifactMcpServer.toolSpecifications()` via `register(tool, handler)`, which wraps the
   handler in `ToolSafetyNet`.
-- Tool descriptions are the LLM's only documentation. Be concrete about inputs, outputs,
-  and the canonical use case.
 - Tool docstrings stay domain-neutral with respect to upstream — they should not assume
   that a tuple came from BioPortal. The CEDAR artifact library is the only thing this
   MCP commits to.
@@ -34,8 +34,6 @@ After those three, the code is self-explanatory. Patterns to mirror:
 ## Build conventions
 
 - Java 21 source/target.
-- `mvn package` produces an executable shaded jar at
-  `target/cedar-artifact-mcp-<version>-all.jar`.
 - The shade plugin needs explicit filters to strip Jackson 2.x annotation classes
   bundled inside `cedar-model-library` and `cedar-model-validation-library` — those
   shadow the Jackson 3.x annotations that the MCP SDK requires. See `pom.xml` for the
