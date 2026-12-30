@@ -19,11 +19,8 @@ import java.util.Map;
 
 /**
  * MCP tool {@code remove_constraint} — detaches a controlled-term constraint from a
- * field, the inverse of the {@code set_*_constraint} family. One tool rather than a
- * per-kind quartet — setting is split because the input tuples differ, but removal needs
- * only identity, and every constraint kind is identified the same way — by the IRI it
- * points at (class, ontology, branch root, or value set). The tool searches all four
- * constraint lists for that IRI.
+ * field, the inverse of the {@code set_*_constraint} family. Match by term, ontology,
+ * or branch root IRI.
  *
  * <p>Removing the <em>last</em> constraint is allowed, and leaves a controlled-term field
  * with no constraints. It is refused when it would orphan a controlled-term default
@@ -36,10 +33,9 @@ public final class RemoveConstraintTool
 {
   private static final JsonArtifactReader READER = new JsonArtifactReader();
   private static final List<Map.Entry<String, String>> CONSTRAINT_LISTS = List.of(
-      Map.entry("class", "classes"),
+      Map.entry("term", "classes"),
       Map.entry("ontology", "ontologies"),
-      Map.entry("branch", "branches"),
-      Map.entry("value set", "valueSets"));
+      Map.entry("branch", "branches"));
 
   private RemoveConstraintTool() {}
 
@@ -50,12 +46,11 @@ public final class RemoveConstraintTool
         "type", "string",
         "description",
         "CEDAR controlled-term field as YAML — one carrying at least one constraint "
-            + "(class/ontology/branch/value-set). JSON Schema is also accepted."));
+            + "(term/ontology/branch). JSON Schema is also accepted."));
     properties.put("iri", Map.of(
         "type", "string",
         "description",
-        "IRI of the constraint to remove — the class IRI, ontology IRI, branch root "
-            + "IRI, or value-set IRI it was attached with. All constraint kinds are "
+        "IRI of the term, ontology or branch root to remove. All constraint kinds are "
             + "searched; no kind needs to be named."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("field", "iri"));
@@ -63,7 +58,7 @@ public final class RemoveConstraintTool
     return McpSchema.Tool.builder("remove_constraint", schema)
         .title("Remove a controlled-term constraint from a field")
         .description(
-            "Detaches a controlled-term constraint (class, ontology, branch, or value set) "
+            "Detaches a controlled-term constraint (term, ontology or branch) "
                 + "from a CEDAR field by the IRI it points at — the inverse of the "
                 + "set_*_constraint tools. Removing the last constraint leaves a "
                 + "controlled-term field with no constraints, and is refused while a "

@@ -3,7 +3,7 @@ package org.metadatacenter.artifacts.mcp.tools;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
-import org.metadatacenter.artifacts.model.core.fields.constraints.ValueType;
+import org.metadatacenter.artifacts.model.yaml.YamlConstants;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * MCP tool {@code set_class_constraint} — pins a controlled-term field to a single
- * ontology class. The canonical input tuple ({@code class_iri}, {@code ontology_acronym},
+ * MCP tool {@code set_class_constraint} adds one ontology term or local choice to
+ * a controlled-term field. The canonical input tuple ({@code class_iri}, {@code ontology_acronym},
  * {@code pref_label}) matches what a terminology MCP like {@code bioportal-term-mcp}'s
  * {@code get_class} returns.
  *
@@ -24,9 +24,6 @@ import java.util.Map;
  */
 public final class SetClassConstraintTool
 {
-  private static final String VALUE_TYPE_CLASS = "class";
-  private static final String VALUE_TYPE_VALUE = "value";
-
   private SetClassConstraintTool() {}
 
   public static McpSchema.Tool tool()
@@ -35,42 +32,32 @@ public final class SetClassConstraintTool
     properties.put("field", Map.of(
         "type", "string",
         "description",
-        "CEDAR controlled-term field as YAML (the kind 'create_field' with "
-            + "type='controlled-term-field' or 'render_schema_artifact' with format: json returns)."));
+        "A controlled-term field in YAML or JSON Schema. A text field can also be promoted."));
     properties.put("class_iri", Map.of(
         "type", "string",
-        "description", "Canonical IRI for the class in its ontology."));
+        "description", "Absolute IRI of the chosen term."));
     properties.put("ontology_acronym", Map.of(
         "type", "string",
-        "description", "Acronym of the containing ontology (e.g. 'DOID', 'LOINC')."));
+        "description", "Source acronym such as DOID or LOINC. Use LOCAL for a locally defined choice."));
     properties.put("pref_label", Map.of(
         "type", "string",
         "description",
-        "The class's canonical name in its source ontology (its preferred label) — what a "
-            + "terminology lookup such as bioportal-term-mcp's get_class returns."));
+        "The preferred term label at its source."));
     properties.put("label", Map.of(
         "type", "string",
         "description",
         "Optional display override: how the value is shown in templates and forms built "
             + "from this field. Defaults to pref_label — supply it only to deliberately "
             + "rename how the class appears."));
-    properties.put("value_type", Map.of(
-        "type", "string",
-        "enum", List.of(VALUE_TYPE_CLASS, VALUE_TYPE_VALUE),
-        "default", VALUE_TYPE_CLASS,
-        "description",
-        "How the class is sourced. 'class' (default) — a class from a real ontology, "
-            + "the BioPortal/get_class case. 'value' — a permissible-value entry from a "
-            + "value-set or similar enumeration."));
 
     Map<String, Object> schema = ToolSchemas.object(properties,
         List.of("field", "class_iri", "ontology_acronym", "pref_label"));
 
     return McpSchema.Tool.builder("set_class_constraint", schema)
-        .title("Pin a controlled-term field to an ontology class")
+        .title("Add one term to a controlled-term field")
         .description(
-            "Attaches a class-level value constraint to a CEDAR controlled-term field, "
-                + "pinning it to a single ontology class. Returns the updated field as "
+            "Adds a type: term entry for an ontology class or a LOCAL choice. "
+                + "Returns the updated field as "
                 + "expanded YAML, re-validated with CedarValidator." + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
         .build();
   }
@@ -87,20 +74,10 @@ public final class SetClassConstraintTool
     String prefLabel = stringArg(args, "pref_label");
 
     if (isBlank(classIri)) return error("class_iri is required and must not be blank");
-    if (isBlank(ontologyAcronym)) return error("ontology_acronym is required and must not be blank");
+    if (ontologyAcronym == null || ontologyAcronym.isBlank())
+      return error("ontology_acronym is required and must not be blank");
     if (isBlank(prefLabel)) return error("pref_label is required and must not be blank");
     if (isBlank(label)) label = prefLabel;  // display override; canonical name when absent
-
-    String valueTypeArg = stringArgOrDefault(args, "value_type", VALUE_TYPE_CLASS);
-    ValueType valueType;
-    if (VALUE_TYPE_CLASS.equals(valueTypeArg)) {
-      valueType = ValueType.ONTOLOGY_CLASS;
-    } else if (VALUE_TYPE_VALUE.equals(valueTypeArg)) {
-      valueType = ValueType.VALUE;
-    } else {
-      return error("value_type must be '" + VALUE_TYPE_CLASS + "' or '"
-          + VALUE_TYPE_VALUE + "' (got '" + valueTypeArg + "')");
-    }
 
     URI iri;
     try {
@@ -109,21 +86,16 @@ public final class SetClassConstraintTool
       return error("class_iri is not a valid URI: " + e.getMessage());
     }
 
+    String source = ontologyAcronym.trim();
     String displayLabel = label;
     return ControlledTermConstraints.apply(fieldJson, builder ->
-        builder.withClassValueConstraint(iri, ontologyAcronym, displayLabel, prefLabel, valueType));
+        builder.withClassValueConstraint(iri, source, displayLabel, prefLabel, YamlConstants.termType(source)));
   }
 
   private static @Nullable String stringArg(Map<String, Object> args, String key)
   {
     Object raw = args.get(key);
     return raw == null ? null : raw.toString();
-  }
-
-  private static String stringArgOrDefault(Map<String, Object> args, String key, String fallback)
-  {
-    String value = stringArg(args, key);
-    return value == null ? fallback : value;
   }
 
   private static boolean isBlank(@Nullable String s) { return s == null || s.isBlank(); }

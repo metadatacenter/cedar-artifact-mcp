@@ -22,6 +22,7 @@ import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -98,6 +99,7 @@ final class EndToEndStdioIT
       send(stdin, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}");
       JsonNode listResponse = readResponse(stdout, stderr);
       assertEquals(2, listResponse.path("id").asInt());
+      verifyAdvertisedYaml(listResponse.at("/result/tools"), stdin, stdout, stderr);
       List<String> toolNames = new ArrayList<>();
       listResponse.path("result").path("tools").forEach(t -> toolNames.add(t.path("name").asText()));
       assertTrue(toolNames.contains("ping"), "ping tool should be listed; got " + toolNames);
@@ -361,7 +363,7 @@ final class EndToEndStdioIT
   @Test void server_compiles_controlled_term_yaml_end_to_end() throws Exception
   {
     // The central CEDAR integration story over real stdio: a controlled-term field
-    // bound to a class in an ontology. The tuple (sourceAcronym, termIri, termType,
+    // bound to a class in an ontology. The tuple (sourceAcronym, termIri,
     // termLabel) matches what bioportal-term-mcp emits — this is the end-to-end shape
     // the downstream LLM pipeline will exercise.
     //
@@ -399,10 +401,9 @@ final class EndToEndStdioIT
           "    description: Diagnosis from the Human Disease Ontology",
           "    datatype: iri",
           "    values:",
-          "      - type: class",
+          "      - type: term",
           "        sourceAcronym: DOID",
           "        termIri: http://purl.obolibrary.org/obo/DOID_4",
-          "        termType: class",
           "        termLabel: disease");
 
       send(stdin, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":"
@@ -944,6 +945,41 @@ final class EndToEndStdioIT
     } finally {
       shutdown(server, stderr);
     }
+  }
+
+  /** Submit the examples clients actually receive, including the examples' original spelling. */
+  private void verifyAdvertisedYaml(JsonNode tools, Writer stdin, BufferedReader stdout,
+                                    StringBuilder stderr) throws Exception
+  {
+    int examples = 0;
+    for (JsonNode tool : tools) {
+      String name = tool.path("name").asText();
+      String schema = tool.path("description").asText() + tool.path("inputSchema");
+      for (String retired : List.of("decimalSecond", "inputTimeZone", "input_time_zone", "termType",
+          "type: class", "valueSet", "value-set", "value_type", "sourceUri"))
+        assertFalse(schema.contains(retired), name + " advertises " + retired);
+
+      if (!name.equals("render_schema_artifact") && !name.equals("render_instance_artifact")) continue;
+      String argument = name.substring("render_".length());
+      String description = tool.at("/inputSchema/properties/" + argument + "/description").asText();
+      if (argument.equals("schema_artifact"))
+        for (String key : List.of("type: term", "sourceAcronym: LOCAL", "sourceVersion",
+            "sourceServiceUri", "fractional-second", "timezoneEnabled"))
+          assertTrue(description.contains(key), "Missing YAML guidance for " + key);
+      for (String block : description.split("\n\n")) {
+        if (!block.startsWith("Example — ")) continue;
+        String yaml = block.substring(block.indexOf('\n') + 1).stripIndent();
+        int requestId = 1000 + examples++;
+        send(stdin, jackson.writeValueAsString(Map.of(
+            "jsonrpc", "2.0", "id", requestId, "method", "tools/call",
+            "params", Map.of("name", name, "arguments", Map.of(argument, yaml, "format", "json")))));
+        JsonNode reply = readResponse(stdout, stderr);
+        assertEquals(requestId, reply.path("id").asInt());
+        assertFalse(reply.at("/result/isError").asBoolean(true), () -> yaml + "\n" + reply);
+        assertTrue(jackson.readTree(reply.at("/result/content/0/text").asText()).isObject(), yaml);
+      }
+    }
+    assertTrue(examples >= 4, "Expected schema and instance examples in tools/list");
   }
 
   private static Path locateShadedJar() throws IOException

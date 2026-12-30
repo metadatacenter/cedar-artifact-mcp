@@ -225,15 +225,11 @@ on the kind of value the field takes: a literal-valued field carries `{"@value":
 IRI-valued one (controlled term, link, external identifier) carries `{}`. The key that would
 otherwise be nulled there is `@id`, and `"@id": null` is not legal JSON-LD — `@id` takes an IRI —
 so an empty object is what says "present, and holding nothing". All of that is a fact of the *JSON
-serialization*, not of the model or the YAML. The YAML serialization is free
-to omit what isn't known, and it does: an instance's **YAML is sparse** — it carries the
-identity (`@id`, `name`, `isBasedOn`) and only the fields that hold a value. Unset fields are
-omitted entirely (no `value: null`, no `{}`, no empty multi-instance `[]`, and an element with
-no set descendant is dropped, not emitted as a bare `id:`). This follows directly from the
-no-null / no-empty-placeholder YAML contract: the library rejects `null`, an empty mapping
-(`{}`), and an empty list (`[]`) on read, and never renders any of them. (An empty list is the
-multi-instance slot — it is rejected as a *value*, but a non-empty list of instances is of
-course fine.)
+serialization*, not of the model or the YAML. In both full and compact YAML an instance
+is sparse. Ordinary unanswered fields and empty entries in a repeated field are omitted.
+A cleared Boolean carries `{datatype: xsd:boolean, value: null}`, and an unanswered
+named attribute preserves its `propertyIri`. Empty repeated elements keep their positions.
+Full YAML can preserve a single empty element's identifier with `type: element-instance`.
 
 The "every field present" rule is honored only where it lives — at the **JSON boundary** —
 by reconstructing the empty slots from the template:
@@ -248,14 +244,8 @@ by reconstructing the empty slots from the template:
   is based on) as an **optional** parameter: with it, the export is a complete CEDAR instance;
   without it, only the fields the instance actually carries are emitted.
 
-Consequence: a YAML instance no longer self-validates without its template — the template is
-required wherever JSON is produced. That is the deliberate trade for instances that read as
-"only what's known," with no null/`{}` noise. Empty-element `@id`s are regenerated on inflation
-(instance-level `@id`s are identity, not stable cross-references).
-
-`InstanceInflater` belongs to `cedar-artifact-library`, because the all-fields-present JSON rule
-is a CEDAR model decision rather than this server's. The decision is disliked but retained until
-the next model iteration. The library's `JsonArtifactRenderer` provides schema-taking overloads
+Supply the template for validation or a complete JSON export.
+The library's `JsonArtifactRenderer` provides schema-taking overloads
 `renderTemplateInstanceArtifact(template, instance)` and
 `renderElementInstanceArtifact(element, instance)` that complete the instance against its schema
 and carry every template child's property IRI into the rendered `@context`. Both

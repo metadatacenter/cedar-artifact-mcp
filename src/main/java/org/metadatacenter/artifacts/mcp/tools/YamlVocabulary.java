@@ -1,5 +1,11 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
+import org.metadatacenter.artifacts.model.core.fields.TemporalGranularity;
+import org.metadatacenter.artifacts.model.yaml.YamlConstants;
+
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * Canonical CEDAR YAML vocabulary documentation, baked into the render tools'
  * input-schema descriptions so the calling LLM can author YAML correctly on the
@@ -14,22 +20,29 @@ package org.metadatacenter.artifacts.mcp.tools;
  * {@code render_instance_artifact} uses the instance vocabulary instead.
  *
  * <p>When a new field type or value-constraint kind is added to the library, update the
- * relevant block here. The tests don't catch missing documentation — only the LLM does,
- * by getting stuck.
+ * relevant block here and exercise its examples through the render tools.
  */
 final class YamlVocabulary
 {
   private YamlVocabulary() {}
+
+  static final List<String> GRANULARITIES =
+      Arrays.stream(TemporalGranularity.values()).map(YamlConstants::granularity).toList();
 
   // -----------------------------------------------------------------------
   // Universal keys on every template / element / field schema artifact.
   // -----------------------------------------------------------------------
 
   static final String COMMON_SCHEMA_KEYS = String.join("\n",
-    "Common keys (apply to template, element, and field):",
-    "  type            (required) kebab-case discriminator — see the field-type list below",
+    "Schema artifacts and reusable value constraints:",
+    "  type            (required) template, element, value-constraint or a field type listed below",
     "  name            (required) human-readable name",
-    "  modelVersion    1.6.0 for inline schemas, 1.7.0 for a bound field and its ancestors",
+    "  modelVersion    1.6.0 for inline schemas, 1.7.0 for value constraints, bound fields and their ancestors",
+    "  type: value-constraint requires a datatype. Set the rules directly on the definition.",
+    "                  For iri, values and optional exclude accept term, branch, ontology,",
+    "                  reference (id, version) and intersection (of: at least two atomic entries).",
+    "                  At clock precision set timezoneEnabled. Omit it for date precision.",
+    "                  Keep defaults, requiredness and display settings on the field.",
     "  constraint      bound field only, {id: <published revision IRI>, version: <exact version>}",
     "                  replaces inline rules. Keep the field's own name, description and default.",
     "                  Requires a model 1.7 reader. Never remove a binding to bypass a refusal.",
@@ -54,41 +67,32 @@ final class YamlVocabulary
     "  text-area-field        multi-line text. Same keys as text-field",
     "  numeric-field          number. Keys:",
     "                           datatype: one of xsd:int, xsd:long, xsd:byte, xsd:short,",
-    "                                     xsd:decimal, xsd:float, xsd:double  (default xsd:decimal)",
+    "                                     xsd:decimal, xsd:float, xsd:double",
     "                           minValue, maxValue, decimalPlaces, unit",
-    "                           default: numeric literal. Bare numbers preferred for readability",
-    "                                    (e.g. default: 42, default: 3.14). The library renders",
-    "                                    plain integers and plain decimals unquoted, and reserves",
-    "                                    quoting for forms YAML's auto-typing would otherwise change",
-    "                                    on a subsequent read — leading zeros ('010' → 10),",
-    "                                    exponential notation ('1e3' → 1000.0), or values that match",
-    "                                    YAML reserved keywords. The library accepts either form on",
-    "                                    read; the datatype line stays authoritative for the type.",
+    "                           default: numeric literal (e.g. 42 or 3.14)",
     "  boolean-field          datatype: xsd:boolean, optional default: false or true (unquoted)",
-    "  duration-field         datatype: xsd:duration, e.g. default: P1DT2H",
+    "  duration-field         datatype: xsd:duration, minValue, maxValue, coarsestGranularity, finestGranularity, default",
     "  temporal-field         date/time. Keys:",
-    "                           datatype: one of xsd:date, xsd:dateTime, xsd:time  (default xsd:dateTime)",
-    "                           granularity: year | month | day | hour | minute | second | decimalSecond",
+    "                           datatype: one of xsd:date, xsd:dateTime, xsd:time",
+    "                           granularity: " + String.join(" | ", GRANULARITIES),
     "                           inputTimeFormat: 12h | 24h   (only when granularity is sub-day)",
-    "                           inputTimeZone: true | false",
+    "                           timezoneEnabled: true | false",
     "  radio-field            single-select from inline literals. Required key:",
     "                           values: [{ label: \"Yes\" }, { label: \"No\" }, ...]",
     "  checkbox-field         multi-select from inline literals. Same shape as radio-field",
     "  single-select-list-field   dropdown, one selection. Same shape as radio-field",
     "  multi-select-list-field    dropdown, multiple selections. Same shape as radio-field",
-    "  controlled-term-field  ontology-bound term. Keys:",
-    "                           datatype: iri",
-    "                           values: list of constraint entries — each entry has",
-    "                             'type:' one of class | branch | ontology | valueSet",
-    "                             plus the per-type fields below:",
-    "                             'source*' names the vocabulary, 'term*' the term within it:",
-    "                           - type: class      → sourceAcronym, termIri, termType, termLabel",
-    "                           - type: branch     → sourceAcronym, sourceName, termBaseIri,",
-    "                                                termBaseLabel, termMaxDepth?",
-    "                           - type: ontology   → sourceAcronym, sourceName, termCount?",
-    "                           - type: valueSet   → sourceAcronym, termBaseIri, termBaseLabel,",
-    "                                                termCount?",
-    "                             any entry may add sourceSystem, sourceIri and a version block",
+    "  controlled-term-field  datatype: iri. Each inline values entry selects one of:",
+    "    type: term           sourceAcronym, termIri, termLabel, optional termDisplayLabel",
+    "                         Use sourceAcronym: LOCAL for a local choice. Any other acronym",
+    "                         identifies a term from an ontology.",
+    "    type: branch         sourceAcronym, sourceName, termBaseIri, termBaseLabel, optional termMaxDepth",
+    "    type: ontology       sourceAcronym, sourceName, optional termCount and sourceServiceUri",
+    "  All three accept sourceSystem, sourceIri (vocabulary identity), links and sourceVersion.",
+    "  sourceVersion: latest or a mapping with id and optional effectiveDate and declaredVersion.",
+    "  Use sourceServiceUri for a service address, distinct from the vocabulary's sourceIri.",
+    "  Optional actions list: action: delete, termIri, sourceAcronym, sourceServiceUri.",
+    "  Optional includeInactive: true admits inactive terms.",
     "  phone-number-field, email-field, link-field   no special keys",
     "  ext-ror-field, ext-orcid-field, ext-pfas-field, ext-rrid-field,",
     "  ext-pubmed-field, ext-nih-grant-id-field, ext-doi-field            no special keys",
@@ -104,12 +108,13 @@ final class YamlVocabulary
 
   static final String CHILD_CONFIGURATION = String.join("\n",
     "Child 'configuration:' sub-block (only on nested fields/elements under 'children:'):",
-    "  required, recommended       boolean   — value-constraint flags",
+    "  required, recommended       boolean   — field flags",
     "  hidden                      boolean   — UI hint",
     "  continuePreviousLine        boolean   — UI hint",
-    "  multiple                    boolean   — wraps the field as multi-instance",
-    "  minItems, maxItems          integer   — only when multiple is true",
-    "  propertyIri                 string    — overrides the auto-generated @context IRI",
+    "  multiple                    boolean   — repeat a field or element",
+    "  minItems, maxItems          integer   — bounds on a repeating field or element",
+    "  Omit multiple for checkbox, multi-select-list and attribute-value fields.",
+    "  propertyIri                 absolute IRI for the child property in the parent context",
     "  overrideLabel, overrideDescription   strings — parent UI label overrides");
 
   // -----------------------------------------------------------------------
@@ -122,8 +127,7 @@ final class YamlVocabulary
     "    - key: patient_name        REQUIRED unique key for the child within this parent",
     "      type: text-field         child's kebab-case type",
     "      name: Patient name       human-readable child name",
-    "      ... (other type-specific keys)",
-    "      configuration:           optional; see the configuration block above",
+    "      configuration:           optional; see the configuration block below",
     "        required: true");
 
   // -----------------------------------------------------------------------
@@ -139,19 +143,22 @@ final class YamlVocabulary
     "  minValue: 0",
     "  maxValue: 120",
     "  unit: years",
-    "  default: 42             # bare number; renderer keeps unquoted for plain forms",
+    "  default: 42",
     "",
-    "Example — controlled-term field bound to a class in DOID:",
+    "Example — controlled-term field with an ontology term and a local choice:",
     "  type: controlled-term-field",
     "  name: Primary diagnosis",
     "  modelVersion: 1.6.0",
     "  datatype: iri",
     "  values:",
-    "    - type: class",
+    "    - type: term",
     "      sourceAcronym: DOID",
     "      termIri: http://purl.obolibrary.org/obo/DOID_4",
-    "      termType: class",
     "      termLabel: disease",
+    "    - type: term",
+    "      sourceAcronym: LOCAL",
+    "      termIri: https://example.org/diagnosis/other",
+    "      termLabel: Other",
     "",
     "Example — template with two children:",
     "  type: template",
@@ -179,29 +186,28 @@ final class YamlVocabulary
     "",
     "Top-level keys:",
     "  type             (required) instance",
-    "  name             optional   human-readable instance name",
+    "  name             human-readable instance name",
     "  isBasedOn        (required) IRI of the template this instance is based on",
     "  id               optional   absolute IRI of the instance itself. Normally omitted: CEDAR",
     "                              mints it when the instance is created. Distinct from isBasedOn,",
     "                              which points to the template. Supply one only to repeat an id",
     "                              already assigned, e.g.",
     "                              https://repo.metadatacenter.org/template-instances/5c48700a-4163-436d-8daa-95af7311cded",
-    "  children:        (required) map of child-key → value, matching the template schema",
-    "  <attribute-value field key>: an attribute-value field is its own top-level group BESIDE",
-    "                   'children:', named with the template's field key — never nested under",
-    "                   'children:'. Its value is a free-form map keyed by the user-chosen",
-    "                   attribute names; each entry is literal-only and has the shape of a",
-    "                   text-field instance (value, optionally language).",
+    "  children:        map of child-key → value, matching the template schema",
+    "  Attribute-value groups sit beside children, keyed by the field key at that level.",
+    "  Each attribute name maps to a literal entry. Preserve propertyIri even when unanswered,",
+    "  e.g. Extra: {Colour: {propertyIri: https://example.org/colour, value: red}}.",
     "",
-    "Child value shapes (under 'children:' — keyed by the schema's child key):",
-    "  text/numeric/temporal/email/phone/link/ext-*/static field:",
-    "    plain literal:           value: \"Bob\"      (or just the literal directly)",
-    "    typed literal:           value: 33  /  value: 2024-09-12  ",
-    "    language-tagged literal: value: \"Bob\", language: en",
-    "  boolean-field: {datatype: xsd:boolean, value: false} (unquoted true or false, null for blank)",
+    "Child value shapes (under children, keyed by the schema's child key):",
+    "  Omit static fields and unanswered ordinary fields, including empty list entries.",
+    "  Text and literal choices: {value: Bob} or {value: Bob, language: en}",
+    "  Numeric and temporal: {datatype: xsd:int, value: '33'} or {datatype: xsd:date, value: '2024-09-12'}",
+    "  boolean-field: {datatype: xsd:boolean, value: false} (unquoted true or false, null for a cleared answer)",
     "  duration-field: {datatype: xsd:duration, value: P1DT2H}",
-    "  controlled-term field:",
-    "    id:    <ontology class IRI>",
+    "  Link and external identifier fields: {id: <absolute IRI>}",
+    "  Element: a mapping with its own children. Use type: element-instance for an empty repeated element.",
+    "  Controlled term:",
+    "    id:    <term IRI>",
     "    label: <human label>",
     "  multi-instance fields/elements:",
     "    a list of the above instance shapes, one per occurrence.",
@@ -216,7 +222,7 @@ final class YamlVocabulary
     "      language: en",
     "    age:",
     "      datatype: xsd:int",
-    "      value: 33",
+    "      value: '33'",
     "    diagnosis:",
     "      id: http://purl.obolibrary.org/obo/DOID_4",
     "      label: disease");

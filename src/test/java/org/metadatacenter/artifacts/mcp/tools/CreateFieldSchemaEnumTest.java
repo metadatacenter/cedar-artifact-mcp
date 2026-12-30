@@ -2,27 +2,29 @@ package org.metadatacenter.artifacts.mcp.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.Test;
 import org.metadatacenter.artifacts.model.core.fields.InputTimeFormat;
 import org.metadatacenter.artifacts.model.core.fields.TemporalGranularity;
 import org.metadatacenter.artifacts.model.core.fields.XsdNumericDatatype;
 import org.metadatacenter.artifacts.model.core.fields.XsdTemporalDatatype;
+import org.metadatacenter.artifacts.model.yaml.YamlConstants;
 
 import java.util.Arrays;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Guards that create_field's advertised schema enums for {@code datatype}, {@code granularity}, and
- * {@code input_time_format} stay in lockstep with the library. Each advertised value must equal a
- * library {@code getText()} wire form and must round-trip through the handler's {@code fromString()},
- * so the schema clients validate against can never drift from what the handler accepts.
+ * {@code input_time_format} agree with the YAML spellings the handler accepts and writes.
  */
 final class CreateFieldSchemaEnumTest
 {
@@ -66,12 +68,18 @@ final class CreateFieldSchemaEnumTest
   @Test void granularity_enum_matches_and_round_trips()
   {
     Set<String> expected = Arrays.stream(TemporalGranularity.values())
-        .map(TemporalGranularity::getText).collect(Collectors.toCollection(LinkedHashSet::new));
+        .map(YamlConstants::granularity).collect(Collectors.toCollection(LinkedHashSet::new));
     Set<String> advertised = advertisedEnum("granularity");
     assertEquals(expected, advertised);
-    for (String v : advertised)
-      try { TemporalGranularity.fromString(v); }
-      catch (Exception e) { fail("advertised granularity '" + v + "' rejected by fromString(): " + e); }
+    assertTrue(advertised.contains("fractional-second"));
+    for (String unit : advertised) {
+      String datatype = Set.of("year", "month", "day").contains(unit) ? "xsd:date" : "xsd:time";
+      var result = CreateFieldTool.handler(null, ToolCalls.request("create_field", Map.of(
+          "name", "Visit", "type", "temporal-field", "datatype", datatype, "granularity", unit)));
+      String yaml = ((McpSchema.TextContent) result.content().getFirst()).text();
+      assertFalse(result.isError(), yaml);
+      assertTrue(yaml.contains("granularity: " + unit), yaml);
+    }
   }
 
   @Test void input_time_format_enum_matches_and_round_trips()

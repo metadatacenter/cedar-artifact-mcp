@@ -5,9 +5,8 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ControlledTermField;
 import org.metadatacenter.artifacts.model.core.fields.constraints.ControlledTermValueConstraints;
-import org.metadatacenter.artifacts.model.core.fields.constraints.ControlledTermValueConstraintsAction;
 import org.metadatacenter.artifacts.model.core.fields.constraints.ValueConstraintsActionType;
-import org.metadatacenter.artifacts.model.core.fields.constraints.ValueType;
+import org.metadatacenter.artifacts.model.yaml.YamlConstants;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -22,9 +21,6 @@ import java.util.Map;
  */
 public final class AddTermExclusionTool
 {
-  private static final String VALUE_TYPE_CLASS = "class";
-  private static final String VALUE_TYPE_VALUE = "value";
-
   private AddTermExclusionTool() {}
 
   public static McpSchema.Tool tool()
@@ -40,18 +36,11 @@ public final class AddTermExclusionTool
         "description", "Absolute IRI of the ontology term/class to exclude."));
     properties.put("source_acronym", Map.of(
         "type", "string",
-        "description", "Acronym of the ontology or source carrying the term (e.g. 'DOID')."));
+        "description", "Source acronym such as DOID. Use LOCAL for a locally defined choice."));
     properties.put("source_iri", Map.of(
         "type", "string",
         "description",
-        "Absolute IRI of the source ontology/branch constraint from which the term is excluded "
-            + "(required by CEDAR validation, e.g. the ontology IRI or branch root IRI)."));
-    properties.put("value_type", Map.of(
-        "type", "string",
-        "enum", List.of(VALUE_TYPE_CLASS, VALUE_TYPE_VALUE),
-        "default", VALUE_TYPE_CLASS,
-        "description",
-        "Kind of excluded term: 'class' (default, OntologyClass) or 'value' (Value)."));
+        "Absolute service URI for the source of the term, written as sourceServiceUri in YAML."));
 
     Map<String, Object> schema = ToolSchemas.object(properties,
         List.of("field", "term_iri", "source_acronym", "source_iri"));
@@ -94,17 +83,6 @@ public final class AddTermExclusionTool
       return error(ArtifactExchange.reason(e));
     }
 
-    String valueTypeArg = args.get("value_type") == null ? VALUE_TYPE_CLASS : args.get("value_type").toString();
-    ValueType valueType;
-    if (VALUE_TYPE_CLASS.equals(valueTypeArg)) {
-      valueType = ValueType.ONTOLOGY_CLASS;
-    } else if (VALUE_TYPE_VALUE.equals(valueTypeArg)) {
-      valueType = ValueType.VALUE;
-    } else {
-      return error("value_type must be '" + VALUE_TYPE_CLASS + "' or '" + VALUE_TYPE_VALUE
-          + "' (got '" + valueTypeArg + "')");
-    }
-
     String trimmedSource = sourceAcronym.trim();
     return ControlledTermConstraints.apply(fieldText, builder -> {
       ControlledTermField current = builder.build();
@@ -119,7 +97,7 @@ public final class AddTermExclusionTool
           .orElse(false);
       if (!alreadyExcluded)
         builder.withValueConstraintsAction(
-            termIri, trimmedSource, valueType, ValueConstraintsActionType.DELETE, sourceIri);
+            termIri, trimmedSource, YamlConstants.termType(trimmedSource), ValueConstraintsActionType.DELETE, sourceIri);
     });
   }
 

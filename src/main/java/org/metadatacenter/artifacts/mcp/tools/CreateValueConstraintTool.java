@@ -5,7 +5,6 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.Status;
 import org.metadatacenter.artifacts.model.core.Version;
-import org.metadatacenter.artifacts.model.core.fields.TemporalGranularity;
 import org.metadatacenter.artifacts.model.core.fields.XsdNumericDatatype;
 import org.metadatacenter.artifacts.model.core.fields.XsdTemporalDatatype;
 import org.metadatacenter.artifacts.model.valueconstraint.ValueConstraintArtifact;
@@ -41,8 +40,6 @@ public final class CreateValueConstraintTool
       TEMPORAL_DATATYPES.stream()).flatMap(s -> s).toList();
   private static final Set<String> NUMERIC_SET = Set.copyOf(NUMERIC_DATATYPES);
   private static final Set<String> TEMPORAL_SET = Set.copyOf(TEMPORAL_DATATYPES);
-  private static final List<String> GRANULARITIES =
-      Arrays.stream(TemporalGranularity.values()).map(TemporalGranularity::getText).toList();
 
   private CreateValueConstraintTool() {}
 
@@ -56,7 +53,7 @@ public final class CreateValueConstraintTool
         "type", "string",
         "enum", ALL_DATATYPES,
         "description",
-        "Rule family datatype: \"iri\" (coded ontology/class/branch/reference/intersection rules), "
+        "Rule family datatype: \"iri\" (coded ontology/term/branch/reference/intersection rules), "
             + "\"xsd:string\", \"xsd:boolean\", \"xsd:duration\", a numeric XSD datatype "
             + "(xsd:int, xsd:long, xsd:byte, xsd:short, xsd:decimal, xsd:float, xsd:double), or a "
             + "temporal XSD datatype (xsd:date, xsd:dateTime, xsd:time)."));
@@ -116,20 +113,20 @@ public final class CreateValueConstraintTool
     // Temporal rules
     properties.put("granularity", Map.of(
         "type", "string",
-        "enum", GRANULARITIES,
-        "description", "Temporal granularity (year, month, day, hour, minute, second, decimalSecond). Optional."));
+        "enum", YamlVocabulary.GRANULARITIES,
+        "description", "Optional precision of the temporal value."));
     properties.put("timezone_enabled", Map.of(
         "type", "boolean",
-        "description", "Temporal timezone setting. Optional."));
+        "description", "Required at hour through fractional-second precision. Omit for date precision or no granularity."));
 
     // Duration rules
     properties.put("coarsest_granularity", Map.of(
         "type", "string",
-        "enum", GRANULARITIES,
+        "enum", YamlVocabulary.GRANULARITIES,
         "description", "xsd:duration coarsest granularity. Optional."));
     properties.put("finest_granularity", Map.of(
         "type", "string",
-        "enum", GRANULARITIES,
+        "enum", YamlVocabulary.GRANULARITIES,
         "description", "xsd:duration finest granularity. Optional."));
 
     // Coded (iri) rules
@@ -138,8 +135,9 @@ public final class CreateValueConstraintTool
         "items", Map.of("type", "object"),
         "description",
         "Required for datatype='iri': non-empty list of coded operand objects in CEDAR YAML rule "
-            + "shape — each carrying type: 'class', 'ontology', 'branch', 'reference' "
-            + "(with id + version), or 'intersection' (with of: [...])."));
+            + "shape. Use type: term with sourceAcronym, termIri and termLabel (LOCAL for a local choice), "
+            + "ontology, branch, reference (id and version), or intersection (of: [...]). "
+            + "Use sourceVersion for a vocabulary release and sourceServiceUri for an ontology service address."));
     properties.put("exclude", Map.of(
         "type", "array",
         "items", Map.of("type", "object"),

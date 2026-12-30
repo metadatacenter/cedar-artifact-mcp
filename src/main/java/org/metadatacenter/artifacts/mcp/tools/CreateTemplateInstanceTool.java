@@ -28,9 +28,8 @@ import java.util.Map;
  *
  * <p>Walks the template and builds a complete instance model (an empty {@code FieldInstance}
  * per non-static, non-attribute-value child, recursing on elements). The rendered YAML, however,
- * is <em>sparse</em> — the renderer omits every unset field (no {@code value: null}, no
- * {@code {}}), so a freshly created instance is essentially just its identity (@id, name,
- * isBasedOn). The required empty slots are reconstructed from the template at the JSON boundary
+ * is <em>sparse</em>. It omits ordinary unanswered fields and preserves explicit Boolean
+ * nulls. The required empty slots are reconstructed from the template at the JSON boundary
  * (see {@link InstanceInflater}) by {@code validate_instance_artifact} and
  * {@code render_instance_artifact} (with {@code format: json}). The
  * LLM fills values via {@code set_literal_field_value} and friends.
@@ -91,9 +90,8 @@ public final class CreateTemplateInstanceTool
         .title("Create an empty CEDAR template instance")
         .description(
             "Builds a CEDAR template instance from a template. The returned YAML is sparse — it "
-                + "carries the instance identity (@id, name, isBasedOn) and only the fields that "
-                + "hold a value — unset fields are omitted entirely (no null, no empty "
-                + "placeholders), so a freshly created instance is essentially just its identity. "
+                + "carries the instance identity and omits ordinary unanswered fields. Preserve "
+                + "typed Boolean nulls and named attributes with their property IRIs. "
                 + "It is still structurally complete against the template — the empty fields the "
                 + "JSON form requires are reconstructed at the JSON boundary, "
                 + "'validate_instance_artifact' and 'render_instance_artifact' (format: json, given "

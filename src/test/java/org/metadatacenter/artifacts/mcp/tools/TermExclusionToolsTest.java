@@ -50,6 +50,9 @@ final class TermExclusionToolsTest
         "source_acronym", "DOID",
         "source_iri", "https://data.bioontology.org/ontologies/DOID")));
 
+    assertTrue(withExclusion.contains("sourceServiceUri:"));
+    assertFalse(withExclusion.contains("sourceUri:"));
+    assertFalse(withExclusion.contains("termType:"));
     ControlledTermField parsed = (ControlledTermField) ArtifactExchange.readField(withExclusion);
     List<ControlledTermValueConstraintsAction> parsedActions =
         ((ControlledTermValueConstraints) parsed.valueConstraints().orElseThrow()).actions();
@@ -82,6 +85,18 @@ final class TermExclusionToolsTest
         "field", afterRemove,
         "term_iri", "http://purl.obolibrary.org/obo/DOID_7"));
     assertTrue(miss.isError(), "must not remove a move action as an exclusion");
+  }
+
+  @Test void local_exclusion_round_trips_as_json_value()
+  {
+    String yaml = ok(invoke(AddTermExclusionTool::handler, "add_term_exclusion", Map.of(
+        "field", "type: controlled-term-field\nname: Choice\ndatatype: iri\n"
+            + "values:\n  - type: ontology\n    sourceAcronym: DOID\n    sourceName: Disease\n",
+        "term_iri", "https://example.org/choice/other", "source_acronym", "LOCAL",
+        "source_iri", "https://example.org/choice")));
+    var action = ArtifactExchange.toObjectNode(yaml).at("/_valueConstraints/actions/0");
+    assertEquals("Value", action.path("type").asText());
+    assertEquals("https://example.org/choice", action.path("sourceUri").asText());
   }
 
   private static McpSchema.CallToolResult invoke(

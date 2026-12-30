@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -93,6 +94,35 @@ final class RenderInstanceArtifactToolTest
     String compact = textOf(invoke(Map.of("instance_artifact", instance, "compact", true)));
     assertTrue(compact.length() <= expanded.length(),
         "compact YAML should be no longer than expanded; compact:\n" + compact + "\nexpanded:\n" + expanded);
+  }
+
+  @Test void both_yaml_forms_preserve_cleared_booleans_and_unanswered_attribute_mappings() throws Exception
+  {
+    String instance = """
+        type: instance
+        name: Visit
+        isBasedOn: https://example.org/templates/visit
+        children:
+          Consent:
+            - {datatype: xsd:boolean, value: false}
+            - {datatype: xsd:boolean, value: null}
+            - {datatype: xsd:boolean, value: true}
+        Extra:
+          Colour:
+            propertyIri: https://example.org/colour
+        """;
+    for (boolean compact : new boolean[]{false, true}) {
+      var rendered = invoke(Map.of("instance_artifact", instance, "compact", compact));
+      assertFalse(rendered.isError(), errorText(rendered));
+      var json = invoke(Map.of("instance_artifact", textOf(rendered), "format", "json"));
+      assertFalse(json.isError(), errorText(json));
+      var root = jackson.readTree(textOf(json));
+      assertEquals("https://example.org/colour", root.at("/@context/Colour").asText());
+      assertEquals("Colour", root.at("/Extra/0").asText());
+      assertEquals(3, root.path("Consent").size());
+      assertTrue(root.at("/Consent/1/@value").isNull());
+      assertEquals("xsd:boolean", root.at("/Consent/1/@type").asText());
+    }
   }
 
   @Test void redirects_a_schema_artifact() throws Exception

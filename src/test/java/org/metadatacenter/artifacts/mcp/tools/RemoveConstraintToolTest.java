@@ -96,7 +96,7 @@ final class RemoveConstraintToolTest
 
     assertTrue(result.isError());
     String message = errorText(result);
-    assertTrue(message.contains("class: " + DISEASE_CLASS),
+    assertTrue(message.contains("term: " + DISEASE_CLASS),
         "error should list current constraints with kinds; got: " + message);
     assertTrue(message.contains("(disease)"),
         "the listing should carry labels; got: " + message);

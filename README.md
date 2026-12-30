@@ -189,11 +189,26 @@ modifiedOn: "2026-08-18T18:16:53-07:00"
 modifiedBy: "https://metadatacenter.org/users/0e97ec85-77a9-434c-8549-33f9eae22608"
 children:
   - key: "Patient Name"
-    ...
+    type: text-field
+    name: "Patient Name"
+    configuration:
+      required: true
+  - key: "Age"
+    type: numeric-field
+    name: "Age"
+    datatype: xsd:int
+    default: 42
+  - key: "Address"
+    type: element
+    name: "Address"
+    children:
+      - key: "Street"
+        type: text-field
+        name: "Street"
 ```
 
-Every identifier in that document was assigned by the server: the template's own, one for each
-child, and a property IRI per child in the `@context` the JSON form carries.
+The server assigns the template identifier. Child identifiers and property IRIs are
+omitted from this example for brevity.
 
 *Create an instance of Patient Study.*
 
@@ -247,10 +262,9 @@ The companion
 exposes BioPortal search and lookup as tools an LLM can call —
 `find_ontology`, `find_class`, `get_class`, `get_ontology` — so the same LLM that's driving the artifact MCP can
 discover the IRIs and tuples it needs without leaving the conversation. The
-two MCPs are designed to pair: the bioportal one returns exactly the
-`termBaseIri` / `sourceAcronym` / `sourceName` / `termBaseLabel` shape the artifact MCP's
-`set_*_constraint` and `set_iri_field_value` tools take as
-input.
+lookup returns `class_iri`, `ontology_acronym` and `pref_label` for
+`set_class_constraint`. For `set_branch_constraint`, pass that IRI and label
+as `branch_iri` and `branch_label`, together with the ontology name and acronym.
 
 A typical pairing — both MCPs available at once:
 
@@ -443,7 +457,9 @@ and the `compact` flag therefore lives only on `render_schema_artifact` and
 `render_instance_artifact` (`compact: true` drops the provenance keys for a lean view).
 Each mutating tool's description directs the LLM to use exactly that for interactive
 display, while threading the expanded form onward. Instances are **sparse** in
-either form — a field with no value is omitted entirely (no `null`, no `{}`, no empty `[]`);
+either form. Ordinary unanswered fields and empty entries in a repeating field are omitted.
+A cleared Boolean keeps its typed `null`. Attributes keep their `propertyIri` even without a
+value, and repeated elements retain their positions. Supply the template so
 the empty slots the JSON form requires are reconstructed from the template at the
 JSON boundary (`validate_instance_artifact`, `render_instance_artifact` with `format: json`).
 
@@ -465,14 +481,15 @@ artifact's identity when it is created on a server.
 ### `create_field(type, name, description?, version?, status?, id?, [type-specific config])`
 
 Creates a new CEDAR field of the requested kind: text, text-area, numeric,
-temporal, radio, checkbox, single- or multi-select list, controlled-term, link,
+temporal, Boolean, duration, radio, checkbox, single- or multi-select list, controlled-term, link,
 email, phone, the `ext-*` identifier fields (ROR, ORCID, PFAS, RRID, PubMed,
 NIH-grant-ID, DOI), attribute-value, and the static placeholders. For literal
 fields, common configuration is accepted inline:
 
 - numeric: `datatype`, `min_value`, `max_value`, `decimal_places`, `unit`
-- temporal: `datatype`, `granularity`, `input_time_format`, `input_time_zone`
-- text / text-area: `min_length`, `max_length`, `regex`
+- temporal: `datatype`, `granularity`, `input_time_format`, `timezone_enabled`.
+  Use `fractional-second` for subsecond precision. The YAML keys are `inputTimeFormat` and `timezoneEnabled`.
+- text / text-area: `min_length` and `max_length`, with `regex` for text fields
 - radio / checkbox / single- and multi-select list: `options` (the option list, in
   display order; change or reorder later with `set_options`)
 - static fields: `content` (the rich-text body, image URL, video URL, or section
@@ -541,15 +558,12 @@ reorders its instances on their next edit.
 
 Removes a field or element child from a template or element parent by key.
 
-### `set_class_constraint(field, class_iri, ontology_acronym, pref_label, label?, value_type?)`
+### `set_class_constraint(field, class_iri, ontology_acronym, pref_label, label?)`
 
-Pins a controlled-term field to a single ontology class. The input tuple
-matches what `bioportal-term-mcp`'s `get_class` returns. `pref_label` is the
-class's canonical name in its source ontology; `label` is an optional display
-override (how the value is shown in forms built from this field), defaulting
-to `pref_label` — the same distinction the CEDAR editor draws when a curator
-renames an option. `value_type` defaults to `"class"` (a real ontology class)
-or `"value"` for permissible-value entries.
+Adds an individual term to a controlled-term field. Use the `class_iri`, `ontology_acronym` and `pref_label`
+returned by a terminology lookup. An optional `label` overrides the display text.
+A local choice uses `ontology_acronym: LOCAL` with its own IRI and preferred label.
+Both forms write `type: term`. The source acronym determines the term kind in JSON.
 
 ### `set_ontology_constraint(field, ontology_iri, ontology_acronym, ontology_name)`
 
@@ -570,7 +584,7 @@ several, mixing kinds.
 
 Detaches a constraint, addressed by the IRI it points at — the class IRI,
 ontology IRI or branch root IRI it was attached with. One tool covers every
-kind, including a value set that an existing field carries. Setting is split
+kind. Setting is split
 because the input tuples differ, but removal needs only identity, and an
 unknown IRI errors with a kind-labelled listing of the field's current
 constraints. Removing the *last* constraint is allowed, and leaves a
@@ -657,7 +671,7 @@ an element instance inside its parent carries neither.
 The inverse of the two setters, for any field kind — unsetting takes no value,
 so one tool covers what setting needed two for. The path decides the
 operation: a single-instance field path (`name`, `address/street`) clears the
-value back to unset (instances are sparse, so it simply disappears); an
+value. A cleared Boolean retains its typed `null`. An
 indexed multi-instance path (`emails[1]`, `addresses[2]`) deletes that entry
 and shifts later entries down; an unindexed multi-instance path (`emails`)
 clears the whole list. Idempotent — unsetting an already-unset field succeeds.
@@ -703,9 +717,8 @@ as expanded YAML.
 Creates an instance from a template, ready to be populated with field values.
 A single nested element needs a property IRI in its parent schema, even when
 its fields are empty. Adding the element through the authoring tools supplies one.
-The returned instance is **sparse** — it carries its identity (`@id`, `name`,
-`isBasedOn`) and only fields that hold a value, so a fresh instance is
-essentially just its identity. Unset fields are reconstructed from the template
+The returned instance is **sparse**. It carries its identity (`id`, `name`,
+`isBasedOn`) and omits ordinary unanswered fields. Unset fields are reconstructed from the template
 when JSON is produced (`validate_instance_artifact`, `render_instance_artifact` with `format: json`), so the instance
 is still structurally complete. `isBasedOn` is always derived from the
 template's `@id` — the instance points at exactly the template it was built
@@ -847,11 +860,16 @@ from a client. No library interaction.
   directly by `create_field`).
 - **`set_template_header_footer(template, header?, footer?)`** — sets, updates, or clears template
   `header` and `footer` text (also accepted directly by `create_template`).
-- **`add_term_exclusion(field, term_iri, source_iri, type?, source_acronym?)`** and
+- **`add_term_exclusion(field, term_iri, source_iri, source_acronym)`** and
   **`remove_term_exclusion(field, term_iri)`** — adds or removes per-term `DELETE` exclusions on a
-  controlled-term field while preserving any stored `MOVE` actions untouched.
+  controlled-term field while preserving stored `MOVE` actions. The source service
+  address (`source_iri`) is `sourceServiceUri` in YAML. Use `source_acronym: LOCAL`
+  for a local term.
 - **`create_value_constraint(name, datatype, ...)`** — creates a validated standalone CEDAR
-  `value-constraint` artifact (model 1.7.0) with optional datatype rules and SKOS labels.
+  `value-constraint` artifact (model 1.7.0). A vocabulary release is `sourceVersion`
+  on a term, branch or ontology. An exact reference to a published constraint uses `id`
+  and `version`. For temporal rules set `timezone_enabled` at clock precision
+  (`hour` through `fractional-second`) and omit it otherwise.
 - **`bind_field_value_constraint(field, constraint_id, constraint_version, constraint?)`** — binds
   a field to a published value-constraint revision, clearing inline rules while preserving field
   wording and defaults; optionally checks compatibility and projects JSON when `constraint` is supplied.
@@ -860,8 +878,9 @@ from a client. No library interaction.
 
 - Java 21 or newer
 - [Maven](https://maven.apache.org/) 3.9 or newer
-- `cedar-artifact-library` 3.0.15, resolved from the anonymous-read BMIR Nexus releases
-  repository declared in `pom.xml`; no sibling checkout or local Maven install is required.
+- `cedar-artifact-library` 3.0.16-SNAPSHOT with the CEDAR YAML vocabulary. Install the
+  matching development libraries locally with `cedarcli build java` before building
+  this MCP. Maven resolves released CEDAR dependencies from BMIR Nexus.
 
 ## Build
 

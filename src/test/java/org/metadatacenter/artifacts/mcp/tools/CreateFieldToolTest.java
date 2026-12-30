@@ -249,6 +249,13 @@ final class CreateFieldToolTest
     assertEquals("day", yaml.get("granularity"));
   }
 
+  @Test void time_without_precision_defaults_to_minutes()
+  {
+    var result = invoke(Map.of("name", "Start", "type", "temporal-field", "datatype", "xsd:time"));
+    assertFalse(result.isError(), errorText(result));
+    assertEquals("minute", parseYaml(result).get("granularity"));
+  }
+
   @Test void temporal_field_with_input_time_format_and_zone() throws Exception
   {
     McpSchema.CallToolResult result = invoke(Map.of(
@@ -257,13 +264,13 @@ final class CreateFieldToolTest
         "datatype", "xsd:dateTime",
         "granularity", "minute",
         "input_time_format", "24h",
-        "input_time_zone", true));
+        "timezone_enabled", true));
 
     assertFalse(result.isError(), errorText(result));
     Map<String, Object> yaml = parseYaml(result);
     assertEquals("minute", yaml.get("granularity"));
     assertEquals("24h", yaml.get("inputTimeFormat"));
-    assertEquals(Boolean.TRUE, yaml.get("inputTimeZone"));
+    assertEquals(Boolean.TRUE, yaml.get("timezoneEnabled"));
   }
 
   // -----------------------------------------------------------------

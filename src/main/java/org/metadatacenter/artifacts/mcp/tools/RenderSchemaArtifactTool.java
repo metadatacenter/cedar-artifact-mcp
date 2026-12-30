@@ -47,10 +47,10 @@ public final class RenderSchemaArtifactTool
     properties.put("schema_artifact", Map.of(
         "type", "string",
         "description",
-        "A CEDAR schema artifact — template, element, or field — as YAML (the authoring/exchange "
+        "A CEDAR template, element, field or value constraint as YAML (the authoring/exchange "
             + "form the create/add/set tools return) or as a JSON Schema string. Both the "
             + "serialization and the kind are auto-detected from the top-level 'type:' (YAML) or "
-            + "'@type' (JSON) — 'template', 'element', or a field discriminator (text-field, "
+            + "'@type' (JSON) — 'template', 'element', 'value-constraint', or a field discriminator (text-field, "
             + "numeric-field, controlled-term-field, ...). For templates and elements the "
             + "'children:' list carries the field/element specifications. Full key vocabulary:\n\n"
             + YamlVocabulary.fullSchemaVocabulary()));

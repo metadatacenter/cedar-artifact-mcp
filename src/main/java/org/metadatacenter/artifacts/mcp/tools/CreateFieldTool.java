@@ -23,6 +23,7 @@ import org.metadatacenter.artifacts.model.core.fields.InputTimeFormat;
 import org.metadatacenter.artifacts.model.core.fields.TemporalGranularity;
 import org.metadatacenter.artifacts.model.core.fields.XsdNumericDatatype;
 import org.metadatacenter.artifacts.model.core.fields.XsdTemporalDatatype;
+import org.metadatacenter.artifacts.model.yaml.YamlConstants;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -58,8 +59,6 @@ public final class CreateFieldTool
   private static final List<String> DATATYPES = Stream.concat(
       Arrays.stream(XsdNumericDatatype.values()).map(XsdNumericDatatype::getText),
       Arrays.stream(XsdTemporalDatatype.values()).map(XsdTemporalDatatype::getText)).toList();
-  private static final List<String> GRANULARITIES =
-      Arrays.stream(TemporalGranularity.values()).map(TemporalGranularity::getText).toList();
   private static final List<String> TIME_FORMATS =
       Arrays.stream(InputTimeFormat.values()).map(InputTimeFormat::getText).toList();
 
@@ -139,7 +138,7 @@ public final class CreateFieldTool
         "description",
         "The field's datatype. For a numeric-field, one of the xsd numeric types (default "
             + "xsd:decimal); for a temporal-field, one of the xsd temporal types (default "
-            + "xsd:dateTime). Ignored — and an error — for any other field type."));
+            + "xsd:date). Omit for all other field types."));
 
     // Numeric-only
     properties.put("min_value", Map.of(
@@ -158,7 +157,7 @@ public final class CreateFieldTool
     // Temporal-only
     properties.put("granularity", Map.of(
         "type", "string",
-        "enum", GRANULARITIES,
+        "enum", YamlVocabulary.GRANULARITIES,
         "description",
         "temporal-field granularity. Optional; defaults to day for xsd:date / xsd:dateTime, "
             + "minute for xsd:time."));
@@ -167,7 +166,7 @@ public final class CreateFieldTool
         "enum", TIME_FORMATS,
         "description",
         "temporal-field clock format. Optional; only meaningful when granularity is sub-day."));
-    properties.put("input_time_zone", Map.of(
+    properties.put("timezone_enabled", Map.of(
         "type", "boolean",
         "description", "temporal-field timezone toggle. Optional; only meaningful when granularity is sub-day."));
 
@@ -196,12 +195,12 @@ public final class CreateFieldTool
                 + "Beyond name/type/description/version, the tool accepts type-specific "
                 + "configuration for the common literal-field cases: numeric-field "
                 + "(datatype, min_value, max_value, decimal_places, unit), temporal-field "
-                + "(datatype, granularity, input_time_format, input_time_zone), and "
+                + "(datatype, granularity, input_time_format, timezone_enabled), and "
                 + "text-field / text-area-field (min_length, max_length, regex). Passing a "
                 + "param that doesn't apply to the chosen field type is rejected with a "
                 + "clear error.\n\n"
                 + "For shapes that need structured sub-objects — controlled-term values "
-                + "(class/branch/ontology constraints), radio/checkbox/list inline "
+                + "(term/branch/ontology constraints), radio/checkbox/list inline "
                 + "values, multi-instance configuration, default values — author them in YAML "
                 + "('render_schema_artifact') instead. Constraints and default values can also be "
                 + "layered onto a created field via 'set_class_constraint', "
@@ -451,7 +450,7 @@ public final class CreateFieldTool
   private static final List<String> NUMERIC_ONLY_KEYS =
       List.of("min_value", "max_value", "decimal_places", "unit");
   private static final List<String> TEMPORAL_ONLY_KEYS =
-      List.of("granularity", "input_time_format", "input_time_zone");
+      List.of("granularity", "input_time_format", "timezone_enabled");
   private static final List<String> TEXT_ONLY_KEYS =
       List.of("min_length", "max_length", "regex");
   private static final List<String> DATATYPE_KEYS = List.of("datatype");
@@ -519,18 +518,24 @@ public final class CreateFieldTool
   {
     String datatypeArg = stringArg(args, "datatype");
     if (datatypeArg != null && !datatypeArg.isBlank()) {
-      try { builder.withTemporalType(XsdTemporalDatatype.fromString(datatypeArg)); }
+      try {
+        XsdTemporalDatatype datatype = XsdTemporalDatatype.fromString(datatypeArg);
+        builder.withTemporalType(datatype);
+        if (datatype == XsdTemporalDatatype.TIME) builder.withTemporalGranularity(TemporalGranularity.MINUTE);
+      }
       catch (IllegalArgumentException e) {
         return "invalid temporal datatype '" + datatypeArg + "'. Allowed: xsd:date, xsd:dateTime, xsd:time.";
       }
     }
     String granularityArg = stringArg(args, "granularity");
     if (granularityArg != null && !granularityArg.isBlank()) {
-      try { builder.withTemporalGranularity(TemporalGranularity.fromString(granularityArg)); }
-      catch (IllegalArgumentException e) {
-        return "invalid granularity '" + granularityArg + "'. Allowed: year, month, day, hour, "
-            + "minute, second, decimalSecond.";
-      }
+      TemporalGranularity unit = Arrays.stream(TemporalGranularity.values())
+          .filter(candidate -> YamlConstants.granularity(candidate).equals(granularityArg))
+          .findFirst().orElse(null);
+      if (unit == null)
+        return "invalid granularity '" + granularityArg + "'. Allowed: "
+            + String.join(", ", YamlVocabulary.GRANULARITIES) + ".";
+      builder.withTemporalGranularity(unit);
     }
     String formatArg = stringArg(args, "input_time_format");
     if (formatArg != null && !formatArg.isBlank()) {
@@ -539,7 +544,7 @@ public final class CreateFieldTool
         return "invalid input_time_format '" + formatArg + "'. Allowed: 12h, 24h.";
       }
     }
-    Boolean tz = booleanArg(args, "input_time_zone");
+    Boolean tz = booleanArg(args, "timezone_enabled");
     if (tz != null) builder.withTimeZoneEnabled(tz);
     return null;
   }

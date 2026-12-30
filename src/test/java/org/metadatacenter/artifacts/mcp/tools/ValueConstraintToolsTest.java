@@ -79,11 +79,10 @@ final class ValueConstraintToolsTest
             "termBaseLabel", "disease",
             "termMaxDepth", 0)),
         "exclude", List.of(Map.of(
-            "type", "class",
+            "type", "term",
             "sourceAcronym", "DOID",
             "termIri", "http://purl.obolibrary.org/obo/DOID_162",
-            "termLabel", "cancer",
-            "termType", "class")))));
+            "termLabel", "cancer")))));
     assertValid(codedVc);
 
     // Render coded value constraint to JSON and validate JSON too
@@ -156,6 +155,49 @@ final class ValueConstraintToolsTest
         "constraint_id", VC_ID,
         "constraint_version", "1.0.0"));
     assertTrue(nonBindable.isError(), "email-field is not bindable");
+  }
+
+  @Test void fractional_precision_is_yaml_only_for_temporal_and_duration_rules() throws Exception
+  {
+    for (String datatype : List.of("xsd:dateTime", "xsd:duration")) {
+      boolean duration = datatype.equals("xsd:duration");
+      String key = duration ? "finestGranularity" : "granularity";
+      Map<String, Object> args = duration
+          ? Map.of("name", "Interval", "datatype", datatype, "finest_granularity", "fractional-second")
+          : Map.of("name", "Visit", "datatype", datatype, "granularity", "fractional-second", "timezone_enabled", true);
+      String yaml = ok(invoke(CreateValueConstraintTool::handler, "create_value_constraint", args));
+      assertTrue(yaml.contains(key + ": fractional-second"), yaml);
+      assertValid(yaml);
+      String json = ok(invoke(RenderSchemaArtifactTool::handler, "render_schema_artifact", Map.of(
+          "schema_artifact", yaml, "format", "json")));
+      assertEquals("decimalSecond", JSON.readTree(json).at("/_valueConstraints/" + key).asText());
+    }
+  }
+
+  @Test void coded_rules_preserve_source_metadata_and_infer_term_kinds() throws Exception
+  {
+    String service = "https://example.org/ontologies/DOID";
+    String yaml = ok(invoke(CreateValueConstraintTool::handler, "create_value_constraint", Map.of(
+        "name", "Choices", "datatype", "iri",
+        "values", List.of(
+            Map.of("type", "ontology", "sourceAcronym", "DOID", "sourceName", "Disease",
+                "sourceServiceUri", service, "sourceVersion", Map.of("id", "abc123")),
+            Map.of("type", "term", "sourceAcronym", "LOCAL", "termLabel", "Other",
+                "termIri", "https://example.org/other")),
+        "exclude", List.of(Map.of("type", "term", "sourceAcronym", "DOID", "termLabel", "cancer",
+            "termIri", "http://purl.obolibrary.org/obo/DOID_162")))));
+    assertValid(yaml);
+    assertTrue(yaml.contains("sourceVersion:"), yaml);
+    assertTrue(yaml.contains("sourceServiceUri:"), yaml);
+    assertFalse(yaml.contains("termType:"), yaml);
+    String json = ok(invoke(RenderSchemaArtifactTool::handler, "render_schema_artifact", Map.of(
+        "schema_artifact", yaml, "format", "json")));
+    var rules = JSON.readTree(json).path("_valueConstraints");
+    assertEquals("value", rules.at("/values/1/termType").asText(), json);
+    assertEquals("class", rules.at("/exclude/0/termType").asText(), json);
+    String rendered = ok(invoke(RenderSchemaArtifactTool::handler, "render_schema_artifact", Map.of(
+        "schema_artifact", json, "format", "yaml", "compact", false)));
+    assertEquals(yaml, rendered);
   }
 
   private void assertValid(String artifact) throws Exception

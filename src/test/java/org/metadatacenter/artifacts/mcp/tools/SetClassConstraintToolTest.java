@@ -48,10 +48,29 @@ final class SetClassConstraintToolTest
         "_valueConstraints.classes must carry one entry; got: "
             + rendered.path("_valueConstraints"));
     assertEquals("http://purl.obolibrary.org/obo/DOID_4", values.get(0).path("uri").asText());
+    assertEquals("OntologyClass", values.get(0).path("type").asText());
+    assertTrue(textOf(result).contains("type: term"));
+    assertFalse(textOf(result).contains("termType:"));
 
     ValidationReport report = cedarValidator.validateTemplateField(rendered);
     assertEquals("true", report.getValidationStatus(),
         "constrained field must pass validateTemplateField");
+  }
+
+  @Test void local_term_preserves_display_override_and_gets_json_value_kind() throws Exception
+  {
+    var result = invoke(Map.of("field", createControlledTermField("Diagnosis"),
+        "class_iri", "https://example.org/diagnosis/other", "ontology_acronym", "LOCAL",
+        "pref_label", "Other", "label", "Other diagnosis"));
+    assertFalse(result.isError(), errorText(result));
+    assertTrue(textOf(result).contains("type: term"));
+    assertTrue(textOf(result).contains("termDisplayLabel:"));
+    assertFalse(textOf(result).contains("termType:"));
+    JsonNode term = parseJson(result).at("/_valueConstraints/classes/0");
+    assertEquals("Value", term.path("type").asText());
+    assertEquals("LOCAL", term.path("source").asText());
+    assertEquals("Other", term.path("prefLabel").asText());
+    assertEquals("Other diagnosis", term.path("label").asText());
   }
 
   @Test void promotes_text_shaped_field_when_constraint_added() throws Exception
