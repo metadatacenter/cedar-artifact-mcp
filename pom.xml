@@ -22,7 +22,7 @@
     <maven.compiler.target>21</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-    <cedar-artifact-library.version>3.0.16-SNAPSHOT</cedar-artifact-library.version>
+    <cedar.version>3.0.16-SNAPSHOT</cedar.version>
     <mcp-sdk.version>2.2.1</mcp-sdk.version>
     <junit.version>6.1.3</junit.version>
     <slf4j.version>2.0.20</slf4j.version>
@@ -41,12 +41,18 @@
   </properties>
 
   <repositories>
-    <!-- Released CEDAR Java artifacts are published to the anonymous-read BMIR Nexus. -->
+    <!-- CEDAR releases and development snapshots are readable anonymously from BMIR Nexus. -->
     <repository>
       <id>bmir-nexus-releases</id>
       <url>https://nexus.bmir.stanford.edu/repository/releases</url>
       <releases><enabled>true</enabled></releases>
       <snapshots><enabled>false</enabled></snapshots>
+    </repository>
+    <repository>
+      <id>bmir-nexus-snapshots</id>
+      <url>https://nexus.bmir.stanford.edu/repository/snapshots</url>
+      <releases><enabled>false</enabled></releases>
+      <snapshots><enabled>true</enabled></snapshots>
     </repository>
   </repositories>
 
@@ -100,7 +106,7 @@
     <dependency>
       <groupId>org.metadatacenter</groupId>
       <artifactId>cedar-artifact-library</artifactId>
-      <version>${cedar-artifact-library.version}</version>
+      <version>${cedar.version}</version>
     </dependency>
 
     <!-- Official MCP Java SDK. https://github.com/modelcontextprotocol/java-sdk -->

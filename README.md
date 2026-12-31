@@ -894,9 +894,9 @@ from a client. No library interaction.
 
 - Java 21 or newer
 - [Maven](https://maven.apache.org/) 3.9 or newer
-- `cedar-artifact-library` 3.0.16-SNAPSHOT with the CEDAR YAML vocabulary. Install the
-  matching development libraries locally with `cedarcli build java` before building
-  this MCP. Maven resolves released CEDAR dependencies from BMIR Nexus.
+- The artifact library selected by `cedar.version`. Standalone builds resolve
+  snapshots and releases from BMIR Nexus. In the CEDAR workspace, `cedarcli build java`
+  uses the library built from the local sources.
 
 ## Build
 
