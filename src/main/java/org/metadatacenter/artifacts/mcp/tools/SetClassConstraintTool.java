@@ -4,6 +4,7 @@ import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.yaml.YamlConstants;
+import org.metadatacenter.artifacts.model.core.fields.constraints.ValueType;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -36,9 +37,11 @@ public final class SetClassConstraintTool
     properties.put("class_iri", Map.of(
         "type", "string",
         "description", "Absolute IRI of the chosen term."));
+    properties.put("source", Map.of("type", "string",
+        "description", "Optional list provenance. Omit both source and vocabulary acronym for a CEDAR list value."));
     properties.put("ontology_acronym", Map.of(
         "type", "string",
-        "description", "Source acronym such as DOID or LOINC. Use LOCAL for a locally defined choice."));
+        "description", "Vocabulary acronym for an ontology lookup. Omit for a listed answer."));
     properties.put("pref_label", Map.of(
         "type", "string",
         "description",
@@ -51,12 +54,12 @@ public final class SetClassConstraintTool
             + "rename how the class appears."));
 
     Map<String, Object> schema = ToolSchemas.object(properties,
-        List.of("field", "class_iri", "ontology_acronym", "pref_label"));
+        List.of("field", "class_iri", "pref_label"));
 
     return McpSchema.Tool.builder("set_class_constraint", schema)
         .title("Add one term to a controlled-term field")
         .description(
-            "Adds a type: term entry for an ontology class or a LOCAL choice. "
+            "Adds a type: term entry for an ontology class or a listed choice. "
                 + "Returns the updated field as "
                 + "expanded YAML, re-validated with CedarValidator." + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
         .build();
@@ -74,8 +77,12 @@ public final class SetClassConstraintTool
     String prefLabel = stringArg(args, "pref_label");
 
     if (isBlank(classIri)) return error("class_iri is required and must not be blank");
-    if (ontologyAcronym == null || ontologyAcronym.isBlank())
-      return error("ontology_acronym is required and must not be blank");
+    if (args.containsKey("source") && args.containsKey("ontology_acronym"))
+      return error("Use either source or ontology_acronym");
+    if (args.containsKey("ontology_acronym") && (!(args.get("ontology_acronym") instanceof String) || ontologyAcronym == null || ontologyAcronym.isBlank()))
+      return error("ontology_acronym must be nonblank text");
+    if (args.containsKey("source") && (!(args.get("source") instanceof String text) || text.isBlank()))
+      return error("source must be nonblank text");
     if (isBlank(prefLabel)) return error("pref_label is required and must not be blank");
     if (isBlank(label)) label = prefLabel;  // display override; canonical name when absent
 
@@ -86,10 +93,11 @@ public final class SetClassConstraintTool
       return error("class_iri is not a valid URI: " + e.getMessage());
     }
 
-    String source = ontologyAcronym.trim();
+    ValueType kind = ontologyAcronym == null ? ValueType.VALUE : ValueType.ONTOLOGY_CLASS;
+    String source = ontologyAcronym == null ? (String)args.getOrDefault("source", YamlConstants.DEFAULT_LIST_SOURCE) : ontologyAcronym.trim();
     String displayLabel = label;
     return ControlledTermConstraints.apply(fieldJson, builder ->
-        builder.withClassValueConstraint(iri, source, displayLabel, prefLabel, YamlConstants.termType(source)));
+        builder.withClassValueConstraint(iri, source, displayLabel, prefLabel, kind));
   }
 
   private static @Nullable String stringArg(Map<String, Object> args, String key)

@@ -280,7 +280,9 @@ public final class CreateFieldTool
       return error("field build failed: " + e.getMessage());
     }
 
-    String validationError = ArtifactExchange.validateField(field);
+    // Only an authoring draft can be empty. The first constraint and every storage operation
+    // validate the resulting field. Never add a placeholder term just to make a draft storable.
+    String validationError = "controlled-term-field".equals(type) ? null : ArtifactExchange.validateField(field);
     if (validationError != null)
       return error("rendered field failed CedarValidator: " + validationError);
 

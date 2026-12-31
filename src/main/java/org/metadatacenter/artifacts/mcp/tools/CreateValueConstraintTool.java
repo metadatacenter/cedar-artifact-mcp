@@ -135,9 +135,9 @@ public final class CreateValueConstraintTool
         "items", Map.of("type", "object"),
         "description",
         "Required for datatype='iri': non-empty list of coded operand objects in CEDAR YAML rule "
-            + "shape. Use type: term with sourceAcronym, termIri and termLabel (LOCAL for a local choice), "
+            + "shape. Use type: term with termIri and termLabel, plus vocabulary: {acronym: OBI, system: bioportal} for lookup or optional source for a list, "
             + "ontology, branch, reference (id and version), or intersection (of: [...]). "
-            + "Use sourceVersion for a vocabulary release and sourceServiceUri for an ontology service address."));
+            + "Every vocabulary requires system and acronym. Branches and ontologies also require name. Put version, iri and ontology serviceUri inside vocabulary."));
     properties.put("exclude", Map.of(
         "type", "array",
         "items", Map.of("type", "object"),

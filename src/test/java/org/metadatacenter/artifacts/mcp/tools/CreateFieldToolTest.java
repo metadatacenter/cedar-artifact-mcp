@@ -53,7 +53,7 @@ final class CreateFieldToolTest
       "attribute-value-field",
       "static-page-break", "static-section-break", "static-image",
       "static-rich-text", "static-youtube-video"})
-  void everyKnownFieldType_buildsAValidEmptyShell(String type) throws Exception
+  void onlyControlledTermDraftsNeedAnOperandBeforeStorage(String type) throws Exception
   {
     McpSchema.CallToolResult result = invoke(Map.of(
         "name", "Test " + type,
@@ -64,6 +64,11 @@ final class CreateFieldToolTest
     ObjectNode rendered = renderJson(parseYaml(result));
 
     ValidationReport report = cedarValidator.validateTemplateField(rendered);
+    if (type.equals("controlled-term-field")) {
+      assertEquals("false", report.getValidationStatus());
+      assertEquals("controlled-term-field", parseYaml(result).get("type"));
+      return;
+    }
     if (!"true".equals(report.getValidationStatus())) {
       StringBuilder msg = new StringBuilder(
           "CedarValidator rejected empty " + type + " field:\n");

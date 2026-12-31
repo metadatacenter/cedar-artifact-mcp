@@ -64,7 +64,8 @@ public final class RemoveConstraintTool
                 + "controlled-term field with no constraints, which CEDAR cannot store until "
                 + "another is added, and is refused while a "
                 + "controlled-term default value would be orphaned. Returns the updated "
-                + "field as expanded YAML, re-validated with CedarValidator."
+                + "field as expanded YAML. With no constraints it is an incomplete draft. "
+                + "Add a constraint before embedding or saving. Otherwise CedarValidator checks the result."
                 + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
         .build();
   }
@@ -148,7 +149,8 @@ public final class RemoveConstraintTool
       return error("field reader failed: " + ArtifactExchange.reason(e));
     }
 
-    String validationError = ArtifactExchange.validateField(updated);
+    // Removing the last operand returns the same incomplete draft as create_field.
+    String validationError = remaining == 0 ? null : ArtifactExchange.validateField(updated);
     if (validationError != null)
       return error("updated field failed CedarValidator: " + validationError);
 

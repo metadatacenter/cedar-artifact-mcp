@@ -35,7 +35,7 @@ final class RemoveConstraintToolTest
     String yaml = textOf(result);
     assertFalse(yaml.contains(DISEASE_CLASS), "the class constraint must be gone; got: " + yaml);
     // The entry names the ontology by acronym; its BioPortal address is derived from that on read.
-    assertTrue(yaml.contains("sourceAcronym: \"LOINC\""), "the ontology constraint must survive; got: " + yaml);
+    assertTrue(yaml.contains("acronym: \"LOINC\""), "the ontology constraint must survive; got: " + yaml);
     assertTrue(yaml.contains("controlled-term-field"),
         "a still-constrained field stays controlled-term; got: " + yaml);
   }
@@ -60,7 +60,7 @@ final class RemoveConstraintToolTest
     assertFalse(result.isError(), errorText(result));
     String yaml = textOf(result);
     assertFalse(yaml.contains(canonicalIri), "the ontology constraint must be gone; got: " + yaml);
-    assertFalse(yaml.contains("sourceAcronym: \"DOID\""), "the ontology constraint must be gone; got: " + yaml);
+    assertFalse(yaml.contains("acronym: \"DOID\""), "the ontology constraint must be gone; got: " + yaml);
   }
 
   @Test void removing_the_last_constraint_leaves_a_controlled_term_field()

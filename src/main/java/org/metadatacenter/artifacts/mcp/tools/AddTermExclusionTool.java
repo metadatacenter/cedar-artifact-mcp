@@ -7,6 +7,7 @@ import org.metadatacenter.artifacts.model.core.ControlledTermField;
 import org.metadatacenter.artifacts.model.core.fields.constraints.ControlledTermValueConstraints;
 import org.metadatacenter.artifacts.model.core.fields.constraints.ValueConstraintsActionType;
 import org.metadatacenter.artifacts.model.yaml.YamlConstants;
+import org.metadatacenter.artifacts.model.core.fields.constraints.ValueType;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -34,16 +35,18 @@ public final class AddTermExclusionTool
     properties.put("term_iri", Map.of(
         "type", "string",
         "description", "Absolute IRI of the ontology term/class to exclude."));
+    properties.put("source", Map.of("type", "string",
+        "description", "Optional list provenance. Omit both source and vocabulary acronym for a CEDAR list value."));
     properties.put("source_acronym", Map.of(
         "type", "string",
-        "description", "Source acronym such as DOID. Use LOCAL for a locally defined choice."));
+        "description", "Vocabulary acronym for an ontology lookup. Omit for a listed answer."));
     properties.put("source_iri", Map.of(
         "type", "string",
         "description",
-        "Absolute service URI for the source of the term, written as sourceServiceUri in YAML."));
+        "Absolute service URI for the source of the term, written as vocabulary.serviceUri or sourceServiceUri on a list action."));
 
     Map<String, Object> schema = ToolSchemas.object(properties,
-        List.of("field", "term_iri", "source_acronym", "source_iri"));
+        List.of("field", "term_iri", "source_iri"));
 
     return McpSchema.Tool.builder("add_term_exclusion", schema)
         .title("Exclude a term from a controlled-term field constraint")
@@ -64,8 +67,12 @@ public final class AddTermExclusionTool
 
     String fieldText = stringArg(args, "field");
     String sourceAcronym = stringArg(args, "source_acronym");
-    if (sourceAcronym == null || sourceAcronym.isBlank())
-      return error("source_acronym is required and must not be blank");
+    if (args.containsKey("source") && args.containsKey("source_acronym"))
+      return error("Use either source or source_acronym");
+    if (args.containsKey("source_acronym") && (!(args.get("source_acronym") instanceof String) || sourceAcronym == null || sourceAcronym.isBlank()))
+      return error("source_acronym must be nonblank text");
+    if (args.containsKey("source") && (!(args.get("source") instanceof String text) || text.isBlank()))
+      return error("source must be nonblank text");
 
     URI termIri;
     try {
@@ -83,7 +90,8 @@ public final class AddTermExclusionTool
       return error(ArtifactExchange.reason(e));
     }
 
-    String trimmedSource = sourceAcronym.trim();
+    ValueType kind = sourceAcronym == null ? ValueType.VALUE : ValueType.ONTOLOGY_CLASS;
+    String trimmedSource = sourceAcronym == null ? (String)args.getOrDefault("source", YamlConstants.DEFAULT_LIST_SOURCE) : sourceAcronym.trim();
     return ControlledTermConstraints.apply(fieldText, builder -> {
       ControlledTermField current = builder.build();
       boolean alreadyExcluded = current.valueConstraints()
@@ -92,12 +100,12 @@ public final class AddTermExclusionTool
           .map(vc -> vc.actions().stream().anyMatch(a ->
               a.action() == ValueConstraintsActionType.DELETE
                   && a.termUri().equals(termIri)
-                  && a.source().equals(trimmedSource)
+                  && a.type() == kind && a.source().equals(trimmedSource)
                   && a.sourceUri().map(sourceIri::equals).orElse(false)))
           .orElse(false);
       if (!alreadyExcluded)
         builder.withValueConstraintsAction(
-            termIri, trimmedSource, YamlConstants.termType(trimmedSource), ValueConstraintsActionType.DELETE, sourceIri);
+            termIri, trimmedSource, kind, ValueConstraintsActionType.DELETE, sourceIri);
     });
   }
 

@@ -60,7 +60,7 @@ final class SetClassConstraintToolTest
   @Test void local_term_preserves_display_override_and_gets_json_value_kind() throws Exception
   {
     var result = invoke(Map.of("field", createControlledTermField("Diagnosis"),
-        "class_iri", "https://example.org/diagnosis/other", "ontology_acronym", "LOCAL",
+        "class_iri", "https://example.org/diagnosis/other", "source", "Study protocol",
         "pref_label", "Other", "label", "Other diagnosis"));
     assertFalse(result.isError(), errorText(result));
     assertTrue(textOf(result).contains("type: term"));
@@ -68,7 +68,7 @@ final class SetClassConstraintToolTest
     assertFalse(textOf(result).contains("termType:"));
     JsonNode term = parseJson(result).at("/_valueConstraints/classes/0");
     assertEquals("Value", term.path("type").asText());
-    assertEquals("LOCAL", term.path("source").asText());
+    assertEquals("Study protocol", term.path("source").asText());
     assertEquals("Other", term.path("prefLabel").asText());
     assertEquals("Other diagnosis", term.path("label").asText());
   }

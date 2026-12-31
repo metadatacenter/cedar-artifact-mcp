@@ -365,7 +365,7 @@ final class EndToEndStdioIT
   @Test void server_compiles_controlled_term_yaml_end_to_end() throws Exception
   {
     // The central CEDAR integration story over real stdio: a controlled-term field
-    // bound to a class in an ontology. The tuple (sourceAcronym, termIri,
+    // bound to a class in an ontology. The tuple (vocabulary.acronym, termIri,
     // termLabel) matches what bioportal-term-mcp emits — this is the end-to-end shape
     // the downstream LLM pipeline will exercise.
     //
@@ -406,7 +406,7 @@ final class EndToEndStdioIT
           "    datatype: iri",
           "    values:",
           "      - type: term",
-          "        sourceAcronym: DOID",
+          "        vocabulary: {acronym: DOID, system: bioportal}",
           "        termIri: http://purl.obolibrary.org/obo/DOID_4",
           "        termLabel: disease");
 
@@ -971,7 +971,7 @@ final class EndToEndStdioIT
       String argument = name.substring("render_".length());
       String description = tool.at("/inputSchema/properties/" + argument + "/description").asText();
       if (argument.equals("schema_artifact"))
-        for (String key : List.of("type: term", "sourceAcronym: LOCAL", "sourceVersion",
+        for (String key : List.of("type: term", "source: caDSR", "vocabulary.version",
             "sourceServiceUri", "fractional-second", "timezoneEnabled"))
           assertTrue(description.contains(key), "Missing YAML guidance for " + key);
       for (String block : description.split("\n\n")) {

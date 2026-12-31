@@ -73,14 +73,13 @@ final class ValueConstraintToolsTest
         "status", "published",
         "values", List.of(Map.of(
             "type", "branch",
-            "sourceAcronym", "DOID",
-            "sourceName", "Human Disease Ontology",
+            "vocabulary", Map.of("system", "bioportal", "acronym", "DOID", "name", "Human Disease Ontology"),
             "termBaseIri", "http://purl.obolibrary.org/obo/DOID_4",
             "termBaseLabel", "disease",
             "termMaxDepth", 0)),
         "exclude", List.of(Map.of(
             "type", "term",
-            "sourceAcronym", "DOID",
+            "vocabulary", Map.of("system", "bioportal", "acronym", "DOID"),
             "termIri", "http://purl.obolibrary.org/obo/DOID_162",
             "termLabel", "cancer")))));
     assertValid(codedVc);
@@ -180,15 +179,15 @@ final class ValueConstraintToolsTest
     String yaml = ok(invoke(CreateValueConstraintTool::handler, "create_value_constraint", Map.of(
         "name", "Choices", "datatype", "iri",
         "values", List.of(
-            Map.of("type", "ontology", "sourceAcronym", "DOID", "sourceName", "Disease",
-                "sourceServiceUri", service, "sourceVersion", Map.of("id", "abc123")),
-            Map.of("type", "term", "sourceAcronym", "LOCAL", "termLabel", "Other",
+            Map.of("type", "ontology", "vocabulary", Map.of("system", "bioportal", "acronym", "DOID", "name", "Disease",
+                "serviceUri", service, "version", Map.of("id", "abc123"))),
+            Map.of("type", "term", "source", "caDSR", "termLabel", "Other",
                 "termIri", "https://example.org/other")),
-        "exclude", List.of(Map.of("type", "term", "sourceAcronym", "DOID", "termLabel", "cancer",
+        "exclude", List.of(Map.of("type", "term", "vocabulary", Map.of("system", "bioportal", "acronym", "DOID"), "termLabel", "cancer",
             "termIri", "http://purl.obolibrary.org/obo/DOID_162")))));
     assertValid(yaml);
-    assertTrue(yaml.contains("sourceVersion:"), yaml);
-    assertTrue(yaml.contains("sourceServiceUri:"), yaml);
+    assertTrue(yaml.contains("version:"), yaml);
+    assertTrue(yaml.contains("serviceUri:"), yaml);
     assertFalse(yaml.contains("termType:"), yaml);
     String json = ok(invoke(RenderSchemaArtifactTool::handler, "render_schema_artifact", Map.of(
         "schema_artifact", yaml, "format", "json")));

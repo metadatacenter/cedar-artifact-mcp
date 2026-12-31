@@ -50,7 +50,7 @@ final class TermExclusionToolsTest
         "source_acronym", "DOID",
         "source_iri", "https://data.bioontology.org/ontologies/DOID")));
 
-    assertTrue(withExclusion.contains("sourceServiceUri:"));
+    assertTrue(withExclusion.contains("serviceUri:"));
     assertFalse(withExclusion.contains("sourceUri:"));
     assertFalse(withExclusion.contains("termType:"));
     ControlledTermField parsed = (ControlledTermField) ArtifactExchange.readField(withExclusion);
@@ -91,8 +91,8 @@ final class TermExclusionToolsTest
   {
     String yaml = ok(invoke(AddTermExclusionTool::handler, "add_term_exclusion", Map.of(
         "field", "type: controlled-term-field\nname: Choice\ndatatype: iri\n"
-            + "values:\n  - type: ontology\n    sourceAcronym: DOID\n    sourceName: Disease\n",
-        "term_iri", "https://example.org/choice/other", "source_acronym", "LOCAL",
+            + "values:\n  - type: ontology\n    vocabulary: {acronym: DOID, system: bioportal, name: Disease}\n",
+        "term_iri", "https://example.org/choice/other", "source", "caDSR",
         "source_iri", "https://example.org/choice")));
     var action = ArtifactExchange.toObjectNode(yaml).at("/_valueConstraints/actions/0");
     assertEquals("Value", action.path("type").asText());

@@ -253,7 +253,7 @@ CEDAR's defining feature is **controlled vocabularies**: a field can be
 bound to an ontology class, a whole ontology or a subtree of one, so every
 value carries a stable IRI as well as a human-readable label.
 Authoring those bindings by hand means looking up IRIs in BioPortal and
-pasting in the right `termBaseIri` / `sourceAcronym` / `sourceName` / `termBaseLabel` tuple
+pasting in the right `termBaseIri` / `vocabulary.acronym` / `vocabulary.system` / `vocabulary.name` / `termBaseLabel` tuple
 — error-prone, and the IRI is the part the LLM is *least* likely to invent
 correctly.
 
@@ -278,8 +278,10 @@ description: "Disease term sourced from the Disease branch of the DOID ontology.
 datatype: iri
 values:
   - type: branch
-    sourceAcronym: "DOID"
-    sourceName: "Human Disease Ontology"
+    vocabulary:
+      acronym: "DOID"
+      system: "bioportal"
+      name: "Human Disease Ontology"
     termBaseIri: "http://purl.obolibrary.org/obo/DOID_4"
     termBaseLabel: "disease"
     termMaxDepth: 0
@@ -303,8 +305,10 @@ children:
     datatype: iri
     values:
       - type: branch
-        sourceAcronym: "DOID"
-        sourceName: "Human Disease Ontology"
+        vocabulary:
+          acronym: "DOID"
+          system: "bioportal"
+          name: "Human Disease Ontology"
         termBaseIri: "http://purl.obolibrary.org/obo/DOID_4"
         termBaseLabel: "disease"
         termMaxDepth: 0
@@ -480,6 +484,10 @@ artifact's identity when it is created on a server.
 
 ### `create_field(type, name, description?, version?, status?, id?, [type-specific config])`
 
+A new `controlled-term-field` is an incomplete authoring draft. Add a constraint
+before embedding or saving it. The same applies after removing the last operand.
+Validation still requires a constrained field.
+
 Creates a new CEDAR field of the requested kind: text, text-area, numeric,
 temporal, Boolean, duration, radio, checkbox, single- or multi-select list, controlled-term, link,
 email, phone, the `ext-*` identifier fields (ROR, ORCID, PFAS, RRID, PubMed,
@@ -562,12 +570,13 @@ reorders its instances on their next edit.
 
 Removes a field or element child from a template or element parent by key.
 
-### `set_class_constraint(field, class_iri, ontology_acronym, pref_label, label?)`
+### `set_class_constraint(field, class_iri, pref_label, ontology_acronym?, source?, label?)`
 
-Adds an individual term to a controlled-term field. Use the `class_iri`, `ontology_acronym` and `pref_label`
-returned by a terminology lookup. An optional `label` overrides the display text.
-A local choice uses `ontology_acronym: LOCAL` with its own IRI and preferred label.
-Both forms write `type: term`. The source acronym determines the term kind in JSON.
+An individual choice needs an IRI and a preferred label. Use `ontology_acronym`
+for a vocabulary lookup. For a listed answer omit the acronym and optionally give
+its provenance in `source`. Omission defaults to `CEDAR`. Supplying both is an error.
+An optional `label` overrides the display text. Both forms write `type: term`.
+Only the lookup has a `vocabulary` mapping.
 
 ### `set_ontology_constraint(field, ontology_iri, ontology_acronym, ontology_name)`
 
@@ -866,13 +875,14 @@ from a client. No library interaction.
   directly by `create_field`).
 - **`set_template_header_footer(template, header?, footer?)`** — sets, updates, or clears template
   `header` and `footer` text (also accepted directly by `create_template`).
-- **`add_term_exclusion(field, term_iri, source_iri, source_acronym)`** and
+- **`add_term_exclusion(field, term_iri, source_iri, source_acronym?, source?)`** and
   **`remove_term_exclusion(field, term_iri)`** — adds or removes per-term `DELETE` exclusions on a
   controlled-term field while preserving stored `MOVE` actions. The source service
-  address (`source_iri`) is `sourceServiceUri` in YAML. Use `source_acronym: LOCAL`
-  for a local term.
+  address (`source_iri`) is `vocabulary.serviceUri` when `source_acronym`
+  names a vocabulary. For a listed answer, omit the acronym and optionally supply
+  `source`. Its service address is `sourceServiceUri`.
 - **`create_value_constraint(name, datatype, ...)`** — creates a validated standalone CEDAR
-  `value-constraint` artifact (model 1.7.0). A vocabulary release is `sourceVersion`
+  `value-constraint` artifact (model 1.7.0). A vocabulary release is `vocabulary.version`
   on a term, branch or ontology. An exact reference to a published constraint uses `id`
   and `version`. For temporal rules set `timezone_enabled` at clock precision
   (`hour` through `fractional-second`) and omit it otherwise.
