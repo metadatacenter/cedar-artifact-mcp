@@ -215,7 +215,7 @@ final class YamlVocabulary
     "  Attribute-value field: a mapping of attribute name → literal entry. Preserve propertyIri even when",
     "    unanswered, e.g. Extra: {Colour: {propertyIri: https://example.org/colour, value: red}}.",
     "    An attribute may not be named value, id, label, notation, prefLabel, language, datatype,",
-    "    instanceType, sourceSystem, sourceIri, sourceVersion, type, children or annotations.",
+    "    instanceType, vocabulary, type, children or annotations.",
     "  Controlled term:",
     "    id:    <term IRI>",
     "    label: <human label>",
