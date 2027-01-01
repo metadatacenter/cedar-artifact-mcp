@@ -107,7 +107,6 @@ final class RenderInstanceArtifactToolTest
             - {datatype: xsd:boolean, value: false}
             - {datatype: xsd:boolean, value: null}
             - {datatype: xsd:boolean, value: true}
-        attributeGroups:
           Extra:
             Colour:
               propertyIri: https://example.org/colour
