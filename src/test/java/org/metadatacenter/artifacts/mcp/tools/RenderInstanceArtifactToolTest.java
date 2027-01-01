@@ -107,9 +107,10 @@ final class RenderInstanceArtifactToolTest
             - {datatype: xsd:boolean, value: false}
             - {datatype: xsd:boolean, value: null}
             - {datatype: xsd:boolean, value: true}
-        Extra:
-          Colour:
-            propertyIri: https://example.org/colour
+        attributeGroups:
+          Extra:
+            Colour:
+              propertyIri: https://example.org/colour
         """;
     for (boolean compact : new boolean[]{false, true}) {
       var rendered = invoke(Map.of("instance_artifact", instance, "compact", compact));
