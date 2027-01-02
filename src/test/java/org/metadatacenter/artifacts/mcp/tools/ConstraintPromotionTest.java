@@ -71,7 +71,6 @@ final class ConstraintPromotionTest
         .withAlternateLabels(List.of("Condition", "Illness"))
         .withHidden(true)
         .withContinuePreviousLine(true)
-        .withValueRecommendationEnabled(true)
         .build();
     String fieldJson = new JsonArtifactRenderer().renderFieldSchemaArtifact(stored).toString();
 
@@ -91,7 +90,6 @@ final class ConstraintPromotionTest
         () -> assertEquals(List.of("Condition", "Illness"), promoted.alternateLabels()),
         () -> assertTrue(promoted.fieldUi().hidden(), "hidden"),
         () -> assertTrue(promoted.fieldUi().continuePreviousLine(), "continuePreviousLine"),
-        () -> assertTrue(promoted.fieldUi().valueRecommendationEnabled(), "valueRecommendationEnabled"),
         () -> assertTrue(constraints.isControlledTermValueConstraint(), "the constraint was applied"));
   }
 

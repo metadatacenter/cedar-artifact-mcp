@@ -121,7 +121,7 @@ public final class CreateFieldTool
         "type", "string",
         "description",
         "Content of a static field: the rich-text body (static-rich-text), the image URL "
-            + "(static-image), the video URL (static-youtube-video), or the section text "
+            + "(static-image), the YouTube video ID (static-youtube-video), or the section text "
             + "(static-section-break). Rejected for non-static field types."));
     properties.put("width", Map.of(
         "type", "integer",

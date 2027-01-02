@@ -964,7 +964,8 @@ final class EndToEndStdioIT
       String name = tool.path("name").asText();
       String schema = tool.path("description").asText() + tool.path("inputSchema");
       for (String retired : List.of("decimalSecond", "inputTimeZone", "input_time_zone", "termType",
-          "type: class", "valueSet", "value-set", "value_type", "sourceUri"))
+          "type: class", "valueSet", "value-set", "value_type", "sourceUri",
+          "actions", "attributeGroups", "sourceVersion", "valueRecommendation", "sourceServiceUri"))
         assertFalse(schema.contains(retired), name + " advertises " + retired);
 
       if (!name.equals("render_schema_artifact") && !name.equals("render_instance_artifact")) continue;
@@ -972,7 +973,7 @@ final class EndToEndStdioIT
       String description = tool.at("/inputSchema/properties/" + argument + "/description").asText();
       if (argument.equals("schema_artifact"))
         for (String key : List.of("type: term", "source: caDSR", "vocabulary.version",
-            "sourceServiceUri", "fractional-second", "timezoneEnabled"))
+            "exclusions", "fractional-second", "timezoneEnabled"))
           assertTrue(description.contains(key), "Missing YAML guidance for " + key);
       for (String block : description.split("\n\n")) {
         if (!block.startsWith("Example — ")) continue;

@@ -150,7 +150,6 @@ final class ControlledTermConstraints
     // and visible, and the result would still validate.
     b.withHidden(field.fieldUi().hidden());
     b.withContinuePreviousLine(field.fieldUi().continuePreviousLine());
-    b.withValueRecommendationEnabled(field.fieldUi().valueRecommendationEnabled());
     field.valueConstraints().ifPresent(constraints -> {
       b.withRequiredValue(constraints.requiredValue());
       b.withRecommendedValue(constraints.recommendedValue());

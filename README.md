@@ -497,7 +497,7 @@ fields, common configuration is accepted inline:
 - text / text-area: `min_length` and `max_length`, with `regex` for text fields
 - radio / checkbox / single- and multi-select list: `options` (the option list, in
   display order; change or reorder later with `set_options`)
-- static fields: `content` (the rich-text body, image URL, video URL, or section
+- static fields: `content` (the rich-text body, image URL, YouTube video ID, or section
   text); `width` / `height` for `static-image` and `static-youtube-video`
 
 For fields whose shape needs structured sub-objects (controlled-term values,
@@ -872,13 +872,10 @@ from a client. No library interaction.
   directly by `create_field`).
 - **`set_template_header_footer(template, header?, footer?)`** — sets, updates, or clears template
   `header` and `footer` text (also accepted directly by `create_template`).
-- **`add_term_exclusion(field, term_iri, source_iri, source_acronym?, source?)`** and
-  **`remove_term_exclusion(field, term_iri)`** — adds or removes per-term `DELETE` exclusions on a
-  controlled-term field. An action of any other kind stays as stored. It has no effect in CEDAR, and no
-  tool here writes one. The source service
-  address (`source_iri`) is `vocabulary.serviceUri` when `source_acronym`
-  names a vocabulary. For a listed answer, omit the acronym and optionally supply
-  `source`. Its service address is `sourceServiceUri`.
+- **`add_term_exclusion(field, term_iri, source_acronym?)`** and
+  **`remove_term_exclusion(field, term_iri, source_acronym?)`** — adds or removes per-term
+  exclusions on an ontology constraint of an inline controlled-term field (`exclusions`). Specify
+  `source_acronym` when the field carries more than one ontology constraint.
 - **`create_value_constraint(name, datatype, ...)`** — creates a validated standalone CEDAR
   `value-constraint` artifact (model 1.7.0). A vocabulary release is `vocabulary.version`
   on a term, branch or ontology. An exact reference to a published constraint uses `id`

@@ -324,6 +324,7 @@ final class ToolArgumentRobustnessTest
     final String termField;
     final String radioField;
     final String constrainedTermField;
+    final String ontologyTermField;
     final String instance;
     final String elementInstance;
     final Path sourceFile;
@@ -337,6 +338,10 @@ final class ToolArgumentRobustnessTest
       constrainedTermField = ok("set_class_constraint", Map.of("field", termField,
           "class_iri", "http://purl.obolibrary.org/obo/DOID_4", "ontology_acronym", "DOID",
           "pref_label", "disease"));
+      ontologyTermField = ok("set_ontology_constraint", Map.of("field", termField,
+          "ontology_iri", "https://data.bioontology.org/ontologies/DOID",
+          "ontology_acronym", "DOID",
+          "ontology_name", "Human Disease Ontology"));
       String attributes = ok("create_field", Map.of("type", "attribute-value-field", "name", "Attrs"));
       String inner = ok("create_field", Map.of("type", "text-field", "name", "Inner"));
       element = ok("add_field", Map.of("parent",
@@ -421,10 +426,9 @@ final class ToolArgumentRobustnessTest
           args.put("iri", "http://purl.obolibrary.org/obo/DOID_4");
         }
         case "add_term_exclusion" -> {
-          args.put("field", constrainedTermField);
+          args.put("field", ontologyTermField);
           args.put("term_iri", "http://purl.obolibrary.org/obo/DOID_162");
           args.put("source_acronym", "DOID");
-          args.put("source_iri", "https://data.bioontology.org/ontologies/DOID");
         }
         case "remove_term_exclusion" -> {
           args.put("field", excludedTermField());
@@ -501,10 +505,9 @@ final class ToolArgumentRobustnessTest
     private String excludedTermField()
     {
       McpSchema.CallToolResult res = call("add_term_exclusion", Map.of(
-          "field", constrainedTermField,
+          "field", ontologyTermField,
           "term_iri", "http://purl.obolibrary.org/obo/DOID_162",
-          "source_acronym", "DOID",
-          "source_iri", "https://data.bioontology.org/ontologies/DOID"));
+          "source_acronym", "DOID"));
       return text(res);
     }
 

@@ -87,12 +87,10 @@ final class YamlVocabulary
     "                         vocabulary: {acronym: OBI, system: bioportal} requests lookup. Omit vocabulary for a listed answer.",
     "                         Only listed answers may state source, e.g. source: caDSR. Default CEDAR.",
     "    type: branch         vocabulary, termBaseIri, termBaseLabel, optional termMaxDepth",
-    "    type: ontology       vocabulary, optional termCount",
+    "    type: ontology       vocabulary, optional termCount, optional exclusions (list of excluded term IRIs)",
     "  Vocabulary requires system and acronym, plus name for branch and ontology. Optional iri and version.",
     "  vocabulary.version is latest or a mapping with id and optional effectiveDate and declaredVersion.",
     "  vocabulary.serviceUri is the ontology service address. Keep links on the entry.",
-    "  Optional actions list: action: delete, termIri, vocabulary with acronym, matching system and serviceUri",
-    "  or optional source and required sourceServiceUri for a listed value.",
     "  Optional includeInactive: true admits inactive terms.",
     "  phone-number-field, email-field, link-field   no special keys",
     "  ext-ror-field, ext-orcid-field, ext-pfas-field, ext-rrid-field,",
@@ -100,7 +98,8 @@ final class YamlVocabulary
     "  attribute-value-field  dynamic key-value pairs. No special keys",
     "  static-page-break, static-section-break       presentational. Keys: content",
     "  static-rich-text                              presentational. Keys: content",
-    "  static-image, static-youtube-video            presentational. Keys: content, width, height");
+    "  static-image                                  presentational. Keys: content (image IRI), width, height",
+    "  static-youtube-video                          presentational. Keys: content (YouTube video ID), width, height");
 
   // -----------------------------------------------------------------------
   // Configuration sub-block — only present for fields/elements that are

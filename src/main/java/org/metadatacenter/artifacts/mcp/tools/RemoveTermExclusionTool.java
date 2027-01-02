@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * MCP tool {@code remove_term_exclusion} — removes a per-term {@code delete} exclusion action from
- * an inline CEDAR controlled-term field, the inverse of {@code add_term_exclusion}. Any stored
- * {@code move} actions and all other {@code delete} actions are preserved unchanged.
+ * MCP tool {@code remove_term_exclusion} — removes a per-term exclusion IRI from ontology
+ * constraint(s) on an inline CEDAR controlled-term field, the inverse of
+ * {@code add_term_exclusion}.
  */
 public final class RemoveTermExclusionTool
 {
@@ -35,26 +35,26 @@ public final class RemoveTermExclusionTool
         "type", "string",
         "description",
         "Inline CEDAR controlled-term field as YAML or JSON Schema carrying at least one "
-            + "per-term exclusion (delete action). Bound fields are refused."));
+            + "ontology term exclusion. Bound fields are refused."));
     properties.put("term_iri", Map.of(
         "type", "string",
-        "description", "Absolute IRI of the excluded term whose delete action should be removed."));
+        "description", "Absolute IRI of the excluded term to remove from ontology exclusions."));
     properties.put("source_acronym", Map.of(
         "type", "string",
         "description",
-        "Optional source ontology acronym (e.g. 'DOID') to narrow removal when the same term IRI "
-            + "is excluded from multiple sources."));
+        "Optional ontology acronym (e.g. 'DOID') to narrow removal when the same term IRI "
+            + "is excluded from multiple ontology constraints."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("field", "term_iri"));
 
     return McpSchema.Tool.builder("remove_term_exclusion", schema)
         .title("Remove a per-term exclusion from a controlled-term field")
         .description(
-            "Removes matching per-term exclusion (delete) action(s) for term_iri from an inline "
-                + "CEDAR controlled-term field — the inverse of add_term_exclusion. All other "
-                + "actions (including any stored move actions) and whole-constraint entries are "
-                + "preserved unchanged. Returns the updated field as expanded YAML, re-validated "
-                + "with CedarValidator." + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
+            "Removes matching term exclusion(s) for term_iri from ontology constraint(s) on an "
+                + "inline CEDAR controlled-term field — the inverse of add_term_exclusion. Other "
+                + "exclusions and whole-constraint entries are preserved unchanged. Returns the "
+                + "updated field as expanded YAML, re-validated with CedarValidator."
+                + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
         .build();
   }
 
@@ -105,33 +105,32 @@ public final class RemoveTermExclusionTool
       return error("field is not a controlled-term field, so it carries no term exclusions");
 
     ObjectNode valueConstraints = fieldNode.withObject("_valueConstraints");
-    JsonNode actionsNode = valueConstraints.get(ModelNodeNames.VALUE_CONSTRAINTS_ACTIONS);
-    if (!(actionsNode instanceof ArrayNode actions) || actions.isEmpty())
-      return error("no term exclusion for '" + termIri + "' on this field (field has no actions)");
+    JsonNode ontologiesNode = valueConstraints.get(ModelNodeNames.VALUE_CONSTRAINTS_ONTOLOGIES);
+    if (!(ontologiesNode instanceof ArrayNode ontologies) || ontologies.isEmpty())
+      return error("no term exclusion for '" + termIri + "' on this field (field has no ontology constraints)");
 
     String targetIri = termIri.toString();
     int removed = 0;
-    for (int i = actions.size() - 1; i >= 0; i--) {
-      JsonNode action = actions.get(i);
-      if (!ModelNodeNames.VALUE_CONSTRAINTS_ACTION_DELETE.equals(
-          action.path(ModelNodeNames.VALUE_CONSTRAINTS_ACTION).asText()))
-        continue;
-      if (!targetIri.equals(action.path(ModelNodeNames.VALUE_CONSTRAINTS_TERM_URI).asText()))
-        continue;
-      if (sourceFilter != null
-          && !sourceFilter.equals(action.path(ModelNodeNames.VALUE_CONSTRAINTS_SOURCE).asText()))
-        continue;
-      actions.remove(i);
-      removed++;
+    for (JsonNode item : ontologies) {
+      if (!(item instanceof ObjectNode ontology)) continue;
+      String acronym = ontology.path(ModelNodeNames.VALUE_CONSTRAINTS_ACRONYM).asText("");
+      if (sourceFilter != null && !sourceFilter.equals(acronym)) continue;
+      JsonNode exclusionsNode = ontology.get(ModelNodeNames.VALUE_CONSTRAINTS_EXCLUSIONS);
+      if (!(exclusionsNode instanceof ArrayNode exclusions)) continue;
+      for (int i = exclusions.size() - 1; i >= 0; i--) {
+        if (targetIri.equals(exclusions.get(i).asText())) {
+          exclusions.remove(i);
+          removed++;
+        }
+      }
+      if (exclusions.isEmpty())
+        ontology.remove(ModelNodeNames.VALUE_CONSTRAINTS_EXCLUSIONS);
     }
 
     if (removed == 0)
-      return error("no exclusion action for '" + targetIri + "'"
-          + (sourceFilter == null ? "" : " in source '" + sourceFilter + "'")
-          + "; current exclusions:" + describeExclusions(actions));
-
-    if (actions.isEmpty())
-      valueConstraints.remove(ModelNodeNames.VALUE_CONSTRAINTS_ACTIONS);
+      return error("no term exclusion for '" + targetIri + "'"
+          + (sourceFilter == null ? "" : " in ontology '" + sourceFilter + "'")
+          + "; current exclusions:" + describeExclusions(ontologies));
 
     FieldSchemaArtifact updated;
     try {
@@ -152,18 +151,21 @@ public final class RemoveTermExclusionTool
         .build();
   }
 
-  private static String describeExclusions(ArrayNode actions)
+  private static String describeExclusions(ArrayNode ontologies)
   {
     StringBuilder sb = new StringBuilder();
-    for (JsonNode action : actions) {
-      if (!ModelNodeNames.VALUE_CONSTRAINTS_ACTION_DELETE.equals(
-          action.path(ModelNodeNames.VALUE_CONSTRAINTS_ACTION).asText()))
-        continue;
-      sb.append("\n  ")
-          .append(action.path(ModelNodeNames.VALUE_CONSTRAINTS_TERM_URI).asText())
-          .append(" (source: ")
-          .append(action.path(ModelNodeNames.VALUE_CONSTRAINTS_SOURCE).asText())
-          .append(")");
+    for (JsonNode item : ontologies) {
+      if (!(item instanceof ObjectNode ontology)) continue;
+      String acronym = ontology.path(ModelNodeNames.VALUE_CONSTRAINTS_ACRONYM).asText("");
+      JsonNode exclusionsNode = ontology.get(ModelNodeNames.VALUE_CONSTRAINTS_EXCLUSIONS);
+      if (!(exclusionsNode instanceof ArrayNode exclusions)) continue;
+      for (JsonNode entry : exclusions) {
+        sb.append("\n  ")
+            .append(entry.asText())
+            .append(" (ontology: ")
+            .append(acronym)
+            .append(")");
+      }
     }
     return sb.length() == 0 ? " (none)" : sb.toString();
   }

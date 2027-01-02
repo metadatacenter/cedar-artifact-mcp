@@ -1,27 +1,32 @@
 package org.metadatacenter.artifacts.mcp.tools;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.jspecify.annotations.Nullable;
 import org.metadatacenter.artifacts.model.core.ControlledTermField;
-import org.metadatacenter.artifacts.model.core.fields.constraints.ControlledTermValueConstraints;
-import org.metadatacenter.artifacts.model.core.fields.constraints.ValueConstraintsActionType;
-import org.metadatacenter.artifacts.model.yaml.YamlConstants;
-import org.metadatacenter.artifacts.model.core.fields.constraints.ValueType;
+import org.metadatacenter.artifacts.model.core.FieldSchemaArtifact;
+import org.metadatacenter.artifacts.model.reader.ArtifactParseException;
+import org.metadatacenter.artifacts.model.reader.JsonArtifactReader;
+import org.metadatacenter.model.ModelNodeNames;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * MCP tool {@code add_term_exclusion} — adds a per-term {@code delete} action to an inline
- * controlled-term field's value constraints (e.g. excluding a specific class from an included
- * branch or ontology). Exposes exclusion only: stored {@code move} actions are preserved
- * untouched, and bound fields ({@code _valueConstraintRef}) are refused.
+ * MCP tool {@code add_term_exclusion} — adds a per-term exclusion IRI to an ontology entry in an
+ * inline controlled-term field's value constraints ({@code exclusions}). Bound fields
+ * ({@code _valueConstraintRef}) are refused.
  */
 public final class AddTermExclusionTool
 {
+  private static final JsonArtifactReader READER = new JsonArtifactReader();
+
   private AddTermExclusionTool() {}
 
   public static McpSchema.Tool tool()
@@ -30,33 +35,27 @@ public final class AddTermExclusionTool
     properties.put("field", Map.of(
         "type", "string",
         "description",
-        "Inline CEDAR controlled-term field as YAML or JSON Schema (bound fields with "
-            + "constraint references are refused)."));
+        "Inline CEDAR controlled-term field as YAML or JSON Schema carrying at least one "
+            + "ontology constraint (bound fields with constraint references are refused)."));
     properties.put("term_iri", Map.of(
         "type", "string",
         "description", "Absolute IRI of the ontology term/class to exclude."));
-    properties.put("source", Map.of("type", "string",
-        "description", "Optional list provenance. Omit both source and vocabulary acronym for a CEDAR list value."));
     properties.put("source_acronym", Map.of(
         "type", "string",
-        "description", "Vocabulary acronym for an ontology lookup. Omit for a listed answer."));
-    properties.put("source_iri", Map.of(
-        "type", "string",
         "description",
-        "Absolute service URI for the source of the term, written as vocabulary.serviceUri or sourceServiceUri on a list action."));
+        "Optional ontology acronym (e.g. 'DOID') identifying which ontology constraint to update. "
+            + "Required when the field carries more than one ontology constraint."));
 
-    Map<String, Object> schema = ToolSchemas.object(properties,
-        List.of("field", "term_iri", "source_iri"));
+    Map<String, Object> schema = ToolSchemas.object(properties, List.of("field", "term_iri"));
 
     return McpSchema.Tool.builder("add_term_exclusion", schema)
-        .title("Exclude a term from a controlled-term field constraint")
+        .title("Exclude a term from a controlled-term field ontology constraint")
         .description(
-            "Adds a per-term exclusion (delete action) to an inline CEDAR controlled-term field's "
-                + "constraints — for example, excluding one class from an otherwise-included "
-                + "branch or ontology. Any action of another kind stays as stored. It has "
-                + "no effect in CEDAR. Use remove_term_exclusion to "
-                + "undo. Returns the updated field as expanded YAML, re-validated with "
-                + "CedarValidator." + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
+            "Adds a term IRI to an ontology constraint's exclusions list on an inline CEDAR "
+                + "controlled-term field. Idempotent when the term is already excluded. Use "
+                + "remove_term_exclusion to undo. Returns the updated field as expanded YAML, "
+                + "re-validated with CedarValidator."
+                + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
         .build();
   }
 
@@ -66,13 +65,8 @@ public final class AddTermExclusionTool
     Map<String, Object> args = request.arguments() == null ? Map.of() : request.arguments();
 
     String fieldText = stringArg(args, "field");
-    String sourceAcronym = stringArg(args, "source_acronym");
-    if (args.containsKey("source") && args.containsKey("source_acronym"))
-      return error("Use either source or source_acronym");
-    if (args.containsKey("source_acronym") && (!(args.get("source_acronym") instanceof String) || sourceAcronym == null || sourceAcronym.isBlank()))
-      return error("source_acronym must be nonblank text");
-    if (args.containsKey("source") && (!(args.get("source") instanceof String text) || text.isBlank()))
-      return error("source must be nonblank text");
+    if (fieldText == null || fieldText.isBlank())
+      return error("field is required and must not be blank");
 
     URI termIri;
     try {
@@ -82,31 +76,91 @@ public final class AddTermExclusionTool
       return error(ArtifactExchange.reason(e));
     }
 
-    URI sourceIri;
-    try {
-      sourceIri = PropertyIris.optionalAbsoluteIri(args, "source_iri");
-      if (sourceIri == null) return error("source_iri is required and must not be blank");
-    } catch (IllegalArgumentException e) {
-      return error(ArtifactExchange.reason(e));
+    String sourceAcronym = null;
+    if (args.containsKey("source_acronym") && args.get("source_acronym") != null) {
+      Object rawSource = args.get("source_acronym");
+      if (!(rawSource instanceof String s) || s.isBlank())
+        return error("source_acronym must be nonblank text");
+      sourceAcronym = s.trim();
     }
 
-    ValueType kind = sourceAcronym == null ? ValueType.VALUE : ValueType.ONTOLOGY_CLASS;
-    String trimmedSource = sourceAcronym == null ? (String)args.getOrDefault("source", YamlConstants.DEFAULT_LIST_SOURCE) : sourceAcronym.trim();
-    return ControlledTermConstraints.apply(fieldText, builder -> {
-      ControlledTermField current = builder.build();
-      boolean alreadyExcluded = current.valueConstraints()
-          .filter(ControlledTermValueConstraints.class::isInstance)
-          .map(ControlledTermValueConstraints.class::cast)
-          .map(vc -> vc.actions().stream().anyMatch(a ->
-              a.action() == ValueConstraintsActionType.DELETE
-                  && a.termUri().equals(termIri)
-                  && a.type() == kind && a.source().equals(trimmedSource)
-                  && a.sourceUri().map(sourceIri::equals).orElse(false)))
-          .orElse(false);
-      if (!alreadyExcluded)
-        builder.withValueConstraintsAction(
-            termIri, trimmedSource, kind, ValueConstraintsActionType.DELETE, sourceIri);
-    });
+    ObjectNode fieldNode;
+    try {
+      fieldNode = ArtifactExchange.toObjectNode(fieldText);
+    } catch (RuntimeException e) {
+      return error("field parse failed: " + e.getMessage());
+    }
+
+    if (fieldNode.has("_valueConstraintRef"))
+      return error("A bound field takes its rules from its published constraint. Inline edits are refused.");
+
+    FieldSchemaArtifact incoming;
+    try {
+      incoming = READER.readFieldSchemaArtifact(fieldNode);
+    } catch (ArtifactParseException e) {
+      return error("field rejected by reader: " + e.getMessage());
+    } catch (RuntimeException e) {
+      return error("field reader failed: " + ArtifactExchange.reason(e));
+    }
+    if (!(incoming instanceof ControlledTermField))
+      return error("field is not a controlled-term field, so it cannot carry ontology exclusions");
+
+    ObjectNode valueConstraints = fieldNode.withObject("_valueConstraints");
+    JsonNode ontologiesNode = valueConstraints.get(ModelNodeNames.VALUE_CONSTRAINTS_ONTOLOGIES);
+    if (!(ontologiesNode instanceof ArrayNode ontologies) || ontologies.isEmpty())
+      return error("field has no ontology constraint to exclude terms from; add an ontology constraint first");
+
+    List<ObjectNode> matches = new ArrayList<>();
+    List<String> acronyms = new ArrayList<>();
+    for (JsonNode item : ontologies) {
+      if (!(item instanceof ObjectNode ontology)) continue;
+      String acronym = ontology.path(ModelNodeNames.VALUE_CONSTRAINTS_ACRONYM).asText("");
+      acronyms.add(acronym);
+      if (sourceAcronym == null || sourceAcronym.equals(acronym))
+        matches.add(ontology);
+    }
+
+    if (matches.isEmpty())
+      return error("no ontology constraint with acronym '" + sourceAcronym
+          + "'; present ontologies: " + String.join(", ", acronyms));
+    if (sourceAcronym == null && matches.size() > 1)
+      return error("field has multiple ontology constraints (" + String.join(", ", acronyms)
+          + "); specify source_acronym");
+
+    String targetIri = termIri.toString();
+    for (ObjectNode ontology : matches) {
+      JsonNode existing = ontology.get(ModelNodeNames.VALUE_CONSTRAINTS_EXCLUSIONS);
+      ArrayNode exclusions = existing instanceof ArrayNode arr
+          ? arr
+          : ontology.putArray(ModelNodeNames.VALUE_CONSTRAINTS_EXCLUSIONS);
+      boolean alreadyPresent = false;
+      for (JsonNode entry : exclusions) {
+        if (targetIri.equals(entry.asText())) {
+          alreadyPresent = true;
+          break;
+        }
+      }
+      if (!alreadyPresent)
+        exclusions.add(targetIri);
+    }
+
+    FieldSchemaArtifact updated;
+    try {
+      updated = READER.readFieldSchemaArtifact(fieldNode);
+    } catch (ArtifactParseException e) {
+      return error("updated field rejected by reader: " + e.getMessage());
+    } catch (RuntimeException e) {
+      return error("field reader failed: " + ArtifactExchange.reason(e));
+    }
+
+    String validationError = ArtifactExchange.validateField(updated);
+    if (validationError != null)
+      return error("updated field failed CedarValidator: " + validationError);
+
+    return McpSchema.CallToolResult.builder()
+        .content(List.of(McpSchema.TextContent.builder(ArtifactExchange.exchangeYaml(updated)).build()))
+        .isError(false)
+        .build();
   }
 
   private static @Nullable String stringArg(Map<String, Object> args, String key)
