@@ -1,5 +1,7 @@
 # cedar-artifact-mcp
 
+[![CI](https://github.com/metadatacenter/cedar-artifact-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/metadatacenter/cedar-artifact-mcp/actions/workflows/ci.yml)
+
 [CEDAR](https://metadatacenter.org/) — the Center for Expanded Data Annotation
 and Retrieval — builds tools for authoring and applying metadata templates
 over scientific datasets. The metadata-template
@@ -31,16 +33,11 @@ calling LLM passes those tuples into this MCP's `set_*_constraint` tools.
 See [DESIGN.md](./DESIGN.md) for the architectural principles and
 the [CEDAR MCP Servers Roadmap](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-ROADMAP.md) for what's planned.
 
-For fields bound to a versioned value constraint, use JSON for both input and output to
-preserve `_valueConstraintRef` and the local `_valueConstraints` snapshot. The pinned library
-cannot represent these bindings. This server refuses edits and YAML conversion of bound schemas
-until the library can retain the reference.
-
-With a model 1.7 library, render bound YAML directly to keep the exact
-`constraint: {id, version}` pair. For a validated local default edit, supply the stored
-field JSON with its effective rules. The returned YAML keeps the field's own wording
-and default and omits shared rules. An unresolved reference alone cannot produce a JSON
-snapshot. The server performs no implicit lookup.
+For fields bound to a versioned value constraint (model 1.7.0), render bound YAML directly to keep
+the exact `constraint: {id, version}` pair. For a validated local default edit, supply the stored
+field JSON with its effective `_valueConstraints` rules snapshot. The returned YAML keeps the
+field's own wording and default and omits shared rules. An unresolved reference alone cannot produce
+a JSON snapshot; the server performs no implicit lookup.
 
 ## Example workflow
 
