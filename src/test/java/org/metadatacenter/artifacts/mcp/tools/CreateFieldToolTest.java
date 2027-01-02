@@ -329,6 +329,18 @@ final class CreateFieldToolTest
         "error must mention the misapplied key; got: " + errorText(result));
   }
 
+  @Test void rejects_regex_on_text_area_field()
+  {
+    McpSchema.CallToolResult result = invoke(Map.of(
+        "name", "Notes",
+        "type", "text-area-field",
+        "max_length", 200,
+        "regex", "^[A-Z]"));
+    assertTrue(result.isError());
+    assertTrue(errorText(result).contains("[regex]"),
+        "error must name the misapplied key alone; got: " + errorText(result));
+  }
+
   @Test void rejects_datatype_on_text_field()
   {
     McpSchema.CallToolResult result = invoke(Map.of(

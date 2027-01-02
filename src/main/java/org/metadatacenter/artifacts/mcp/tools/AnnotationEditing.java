@@ -24,8 +24,8 @@ import java.util.Map;
  * top-level {@code annotations} object. All four annotatable kinds (template, element, field,
  * template instance) carry it identically, so these tools work at the JSON-node level — read the
  * artifact (kind auto-detected), edit the {@code annotations} map, validate, and re-render YAML —
- * rather than dispatching through every concrete builder. Element instances do not carry
- * annotations and are rejected.
+ * rather than dispatching through every concrete builder. A standalone element instance has no
+ * {@code @type} to detect, so these tools refuse it.
  */
 final class AnnotationEditing
 {
@@ -102,8 +102,8 @@ final class AnnotationEditing
     ArtifactKinds.Kind kind = ArtifactKinds.detect(node);
     if (kind == null)
       return error("annotations are supported on a CEDAR template, element, field, or template "
-          + "instance, but the artifact's kind could not be determined from its @type (note: "
-          + "element instances do not carry annotations)");
+          + "instance, but the artifact's kind could not be determined from its @type. These tools do not "
+          + "take an element instance.");
 
     ObjectNode annotations = node.has(ANNOTATIONS) && node.get(ANNOTATIONS).isObject()
         ? (ObjectNode) node.get(ANNOTATIONS)

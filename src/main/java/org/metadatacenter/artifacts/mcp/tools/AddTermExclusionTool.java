@@ -53,8 +53,8 @@ public final class AddTermExclusionTool
         .description(
             "Adds a per-term exclusion (delete action) to an inline CEDAR controlled-term field's "
                 + "constraints — for example, excluding one class from an otherwise-included "
-                + "branch or ontology. Exposes exclusion only; any existing actions (including "
-                + "stored move actions) are preserved unchanged. Use remove_term_exclusion to "
+                + "branch or ontology. Any action of another kind stays as stored. It has "
+                + "no effect in CEDAR. Use remove_term_exclusion to "
                 + "undo. Returns the updated field as expanded YAML, re-validated with "
                 + "CedarValidator." + ArtifactExchange.VERBATIM_NOTICE + ArtifactExchange.DISPLAY_NOTICE)
         .build();

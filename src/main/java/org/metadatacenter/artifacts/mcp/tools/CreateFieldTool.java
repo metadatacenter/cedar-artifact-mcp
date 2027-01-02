@@ -179,7 +179,7 @@ public final class CreateFieldTool
         "description", "text-field / text-area-field maximum string length. Optional."));
     properties.put("regex", Map.of(
         "type", "string",
-        "description", "text-field / text-area-field validation regex. Optional."));
+        "description", "text-field pattern that an answer must match. Optional. A text-area-field takes none."));
 
     Map<String, Object> schema = ToolSchemas.object(properties, List.of("type", "name"));
 
@@ -199,7 +199,7 @@ public final class CreateFieldTool
                 + "configuration for the common literal-field cases: numeric-field "
                 + "(datatype, min_value, max_value, decimal_places, unit), temporal-field "
                 + "(datatype, granularity, input_time_format, timezone_enabled), and "
-                + "text-field / text-area-field (min_length, max_length, regex). Passing a "
+                + "text-field (min_length, max_length, regex) and text-area-field (min_length, max_length). Passing a "
                 + "param that doesn't apply to the chosen field type is rejected with a "
                 + "clear error.\n\n"
                 + "For shapes that need structured sub-objects — controlled-term values "
@@ -457,7 +457,7 @@ public final class CreateFieldTool
   private static final List<String> TEMPORAL_ONLY_KEYS =
       List.of("granularity", "input_time_format", "timezone_enabled");
   private static final List<String> TEXT_ONLY_KEYS =
-      List.of("min_length", "max_length", "regex");
+      List.of("min_length", "max_length");
   private static final List<String> DATATYPE_KEYS = List.of("datatype");
 
   private static @Nullable String applyTypeSpecificConfig(FieldSchemaArtifactBuilder<?> builder,
@@ -492,6 +492,7 @@ public final class CreateFieldTool
       if (!typeTemporal && args.containsKey(k)) badKeys.add(k);
     for (String k : TEXT_ONLY_KEYS)
       if (!typeText && args.containsKey(k)) badKeys.add(k);
+    if (!TEXT_FIELD.equals(type) && args.containsKey("regex")) badKeys.add("regex");
 
     if (badKeys.isEmpty()) return null;
     return "the following arguments do not apply to field type '" + type + "': "
@@ -571,7 +572,6 @@ public final class CreateFieldTool
     if (minLength != null) builder.withMinLength(minLength);
     Integer maxLength = integerArg(args, "max_length");
     if (maxLength != null) builder.withMaxLength(maxLength);
-    // TextAreaField.TextAreaFieldBuilder has no regex setting, so any regex arg is ignored here.
     return null;
   }
 

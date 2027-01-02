@@ -33,11 +33,11 @@ calling LLM passes those tuples into this MCP's `set_*_constraint` tools.
 See [DESIGN.md](./DESIGN.md) for the architectural principles and
 the [CEDAR MCP Servers Roadmap](https://github.com/metadatacenter/cedar-development/blob/develop/ops/MCP-ROADMAP.md) for what's planned.
 
-For fields bound to a versioned value constraint (model 1.7.0), render bound YAML directly to keep
-the exact `constraint: {id, version}` pair. For a validated local default edit, supply the stored
-field JSON with its effective `_valueConstraints` rules snapshot. The returned YAML keeps the
-field's own wording and default and omits shared rules. An unresolved reference alone cannot produce
-a JSON snapshot; the server performs no implicit lookup.
+A field bound to a published value constraint keeps its exact `constraint: {id, version}` pair in
+YAML. Its JSON Schema also holds a copy of the constraint's rules under `_valueConstraints`, which
+YAML leaves out. The server performs no lookup, so it cannot produce that JSON from YAML alone. To
+change a bound field's default and have the new value checked against the rules, supply the stored
+field JSON.
 
 ## Example workflow
 
@@ -755,8 +755,8 @@ All three take an `artifact` that may be a **template, element, field, or
 template instance** (YAML or JSON; kind auto-detected) and return the updated
 artifact as expanded YAML. Annotations live at the artifact's root. To annotate
 a specific field or element inside a template, annotate the standalone artifact
-first, then `add_field` / `add_element` it. (Element *instances* do not carry
-annotations and are rejected.) A template, element or field is validated before it is
+first, then `add_field` / `add_element` it. These tools refuse a standalone element instance. An
+element instance can have annotations in CEDAR, and these tools leave them as they are. A template, element or field is validated before it is
 returned. A template instance is not, because these tools are not given its template;
 validate it with `validate_instance_artifact`.
 
@@ -874,7 +874,8 @@ from a client. No library interaction.
   `header` and `footer` text (also accepted directly by `create_template`).
 - **`add_term_exclusion(field, term_iri, source_iri, source_acronym?, source?)`** and
   **`remove_term_exclusion(field, term_iri)`** — adds or removes per-term `DELETE` exclusions on a
-  controlled-term field while preserving stored `MOVE` actions. The source service
+  controlled-term field. An action of any other kind stays as stored. It has no effect in CEDAR, and no
+  tool here writes one. The source service
   address (`source_iri`) is `vocabulary.serviceUri` when `source_acronym`
   names a vocabulary. For a listed answer, omit the acronym and optionally supply
   `source`. Its service address is `sourceServiceUri`.

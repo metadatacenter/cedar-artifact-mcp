@@ -48,7 +48,7 @@ public final class SetLiteralAnnotationTool
                 + "or template instance (kind auto-detected), keyed by an annotation property "
                 + "IRI/CURIE; overwrites the property if already present. Returns the updated "
                 + "artifact as expanded YAML. Use set_iri_annotation for an IRI value, or "
-                + "remove_annotation to drop one. (Element instances do not carry annotations.)"
+                + "remove_annotation to drop one. This tool does not take an element instance."
                 + ArtifactExchange.ANNOTATION_VALIDATION_NOTICE + ArtifactExchange.VERBATIM_NOTICE
                 + ArtifactExchange.DISPLAY_NOTICE)
         .build();
